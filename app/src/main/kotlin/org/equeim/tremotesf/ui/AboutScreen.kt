@@ -145,7 +145,7 @@ private fun AboutTab(innerPadding: PaddingValues, showLicense: () -> Unit) {
         val linkStyles = TextLinkStyles(style = SpanStyle(color = MaterialTheme.colorScheme.secondary))
         val text = buildAnnotatedString {
             withStyle(ParagraphStyle()) {
-                append("\u00A9 2017-2026 Alexey Rochev <")
+                append("Fork of Tremotesf, \u00A9 2017-2026 Alexey Rochev <")
                 withLink(LinkAnnotation.Url(EMAIL_URL, linkStyles)) {
                     append(EMAIL)
                 }
@@ -160,8 +160,8 @@ private fun AboutTab(innerPadding: PaddingValues, showLicense: () -> Unit) {
             pop()
             pushStyle(ParagraphStyle())
             appendLineContainingLinkAndAnnotateIt(
-                stringResource(R.string.translations_url, TRANSLATIONS_URL),
-                TRANSLATIONS_URL,
+                "Tremotesf: $ORIGINAL_SOURCE_CODE_URL",
+                ORIGINAL_SOURCE_CODE_URL,
                 linkStyles
             )
             pop()
@@ -194,8 +194,8 @@ private fun AnnotatedString.Builder.appendLineContainingLinkAndAnnotateIt(
 
 private const val EMAIL = "equeim@gmail.com"
 private const val EMAIL_URL = "mailto:$EMAIL"
-private const val SOURCE_CODE_URL = "https://github.com/equeim/tremotesf-android"
-private const val TRANSLATIONS_URL = "https://www.transifex.com/equeim/tremotesf-android"
+private const val SOURCE_CODE_URL = "https://github.com/leukoplast1980/tremotesf-android"
+private const val ORIGINAL_SOURCE_CODE_URL = "https://github.com/equeim/tremotesf-android"
 
 @Composable
 private fun AuthorsTab(innerPadding: PaddingValues) {

@@ -4,7 +4,6 @@
 
 package org.equeim.tremotesf.rpc
 
-internal const val SESSION_ID_HEADER = "X-Transmission-Session-Id"
 internal const val AUTHORIZATION_HEADER = "Authorization"
 internal const val PROXY_AUTHORIZATION_HEADER = "Proxy-Authorization"
 

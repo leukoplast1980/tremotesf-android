@@ -47,28 +47,18 @@ import org.equeim.tremotesf.rpc.RpcClient
 import org.equeim.tremotesf.rpc.RpcRequestError
 import org.equeim.tremotesf.rpc.RpcRequestState
 import org.equeim.tremotesf.rpc.Server
-import org.equeim.tremotesf.rpc.normalizePath
 import org.equeim.tremotesf.rpc.performPeriodicRequest
-import org.equeim.tremotesf.rpc.performRecoveringRequestIntoStateFlow
-import org.equeim.tremotesf.rpc.requests.NormalizedRpcPath
 import org.equeim.tremotesf.rpc.requests.Torrent
 import org.equeim.tremotesf.rpc.requests.TorrentStatus
 import org.equeim.tremotesf.rpc.requests.TransferRate
 import org.equeim.tremotesf.rpc.requests.getTorrentsList
-import org.equeim.tremotesf.rpc.requests.reannounceTorrents
 import org.equeim.tremotesf.rpc.requests.removeTorrents
-import org.equeim.tremotesf.rpc.requests.serversettings.checkIfAlternativeSpeedLimitsEnabled
-import org.equeim.tremotesf.rpc.requests.serversettings.setAlternativeLimitsEnabled
 import org.equeim.tremotesf.rpc.requests.startTorrents
-import org.equeim.tremotesf.rpc.requests.startTorrentsNow
-import org.equeim.tremotesf.rpc.requests.stopTorrents
-import org.equeim.tremotesf.rpc.requests.torrentproperties.renameTorrentFile
-import org.equeim.tremotesf.rpc.requests.verifyTorrents
+import org.equeim.tremotesf.rpc.requests.pauseTorrents
 import org.equeim.tremotesf.rpc.stateInRpcRequest
 import org.equeim.tremotesf.ui.Settings
-import org.equeim.tremotesf.ui.addtorrent.MergingTrackersMessage
+import org.equeim.tremotesf.ui.addtorrent.ExistingTorrentsMessage
 import org.equeim.tremotesf.ui.utils.localeChangedEvents
-import java.time.Instant
 import java.util.Locale
 import kotlin.time.Duration
 
@@ -108,28 +98,13 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
         GlobalServers.serversState.value.servers.map(Server::name)
     )
 
-    val alternativeSpeedLimitsEnabled: StateFlow<RpcRequestState<Boolean>> =
-        GlobalRpcClient.performRecoveringRequestIntoStateFlow(viewModelScope) { checkIfAlternativeSpeedLimitsEnabled() }
-
-    fun setAlternativeSpeedLimitsEnabled(enabled: Boolean) {
-        GlobalRpcClient.performBackgroundRpcRequest(R.string.set_server_settings_error) {
-            setAlternativeLimitsEnabled(enabled)
-        }
-    }
-
-    val labelsEnabled: StateFlow<Boolean> = GlobalRpcClient.serverCapabilitiesFlow
-        .map { it?.supportsLabels == true }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
     enum class SortMode {
         Name,
         Status,
         Progress,
         Eta,
-        Ratio,
         Size,
-        AddedDate,
-        LastActivity;
+        AddedDate;
 
         companion object {
             val DEFAULT = Name
@@ -165,9 +140,7 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
         val sortMode: StateFlow<SortMode>,
         val sortOrder: StateFlow<SortOrder>,
         val statusFilterMode: StateFlow<StatusFilterMode>,
-        val labelFilter: StateFlow<String>,
-        val trackerFilter: StateFlow<String>,
-        val directoryFilter: StateFlow<NormalizedRpcPath>,
+        val directoryFilter: StateFlow<String>,
         val isAnySettingChanged: StateFlow<Boolean>
     ) {
         fun setSortMode(mode: SortMode) {
@@ -182,16 +155,8 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
             GlobalScope.launch { Settings.torrentsStatusFilter.set(mode) }
         }
 
-        fun setLabelFilter(label: String) {
-            GlobalScope.launch { Settings.torrentsLabelFilter.set(label) }
-        }
-
-        fun setTrackerFilter(tracker: String) {
-            GlobalScope.launch { Settings.torrentsTrackerFilter.set(tracker) }
-        }
-
-        fun setDirectoryFilter(directory: NormalizedRpcPath?) {
-            GlobalScope.launch { Settings.torrentsDirectoryFilter.set(directory?.value.orEmpty()) }
+        fun setDirectoryFilter(directory: String) {
+            GlobalScope.launch { Settings.torrentsDirectoryFilter.set(directory) }
         }
 
         fun reset() {
@@ -199,9 +164,7 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
             setSortMode(SortMode.DEFAULT)
             setSortOrder(SortOrder.DEFAULT)
             setStatusFilterMode(StatusFilterMode.DEFAULT)
-            setLabelFilter("")
-            setTrackerFilter("")
-            setDirectoryFilter(null)
+            setDirectoryFilter("")
         }
     }
 
@@ -216,20 +179,12 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
                 sortMode = Settings.torrentsSortMode.flow().stateIn(viewModelScope),
                 sortOrder = Settings.torrentsSortOrder.flow().stateIn(viewModelScope),
                 statusFilterMode = Settings.torrentsStatusFilter.flow().stateIn(viewModelScope),
-                labelFilter = Settings.torrentsLabelFilter.flow().stateIn(viewModelScope),
-                trackerFilter = Settings.torrentsTrackerFilter.flow().stateIn(viewModelScope),
-                directoryFilter = combine(
-                    Settings.torrentsDirectoryFilter.flow(),
-                    GlobalRpcClient.serverCapabilitiesFlow,
-                    String::normalizePath
-                ).stateIn(viewModelScope),
+                directoryFilter = Settings.torrentsDirectoryFilter.flow().stateIn(viewModelScope),
                 isAnySettingChanged = combine<Any, Boolean>(
                     nameFilterFlow,
                     Settings.torrentsSortMode.flow(),
                     Settings.torrentsSortOrder.flow(),
                     Settings.torrentsStatusFilter.flow(),
-                    Settings.torrentsLabelFilter.flow(),
-                    Settings.torrentsTrackerFilter.flow(),
                     Settings.torrentsDirectoryFilter.flow()
                 ) { setting ->
                     setting.any {
@@ -299,7 +254,7 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
     val quickReturnEnabled: StateFlow<Boolean> =
         Settings.quickReturn.flow().stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    val showTransmissionSettingsButton: StateFlow<Boolean> = GlobalServers.hasServers.stateIn(
+    val showServerMenuButton: StateFlow<Boolean> = GlobalServers.hasServers.stateIn(
         viewModelScope,
         SharingStarted.Eagerly, GlobalServers.serversState.value.servers.isNotEmpty()
     )
@@ -331,7 +286,7 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
     val checkNotificationPermission: StateFlow<Boolean?>
         field = MutableStateFlow<Boolean?>(null)
 
-    val showMergingTrackersMessage: MutableState<MergingTrackersMessage?> = mutableStateOf(null)
+    val showExistingTorrentsMessage: MutableState<ExistingTorrentsMessage?> = mutableStateOf(null)
 
     init {
         viewModelScope.launch {
@@ -364,20 +319,8 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
         override fun start(ids: Set<Int>) =
             performRequestAndRefresh(R.string.torrents_start_error) { startTorrents(ids) }
 
-        override fun startNow(ids: Set<Int>) =
-            performRequestAndRefresh(R.string.torrents_start_error) { startTorrentsNow(ids) }
-
         override fun stop(ids: Set<Int>) =
-            performRequestAndRefresh(R.string.torrents_pause_error) { stopTorrents(ids) }
-
-        override fun verify(ids: Set<Int>) =
-            performRequestAndRefresh(R.string.torrents_check_error) { verifyTorrents(ids) }
-
-        override fun reannounce(ids: Set<Int>) =
-            performRequestAndRefresh(R.string.torrents_reannounce_error) { reannounceTorrents(ids) }
-
-        override fun rename(hashString: String, oldName: String, newName: String) =
-            performRequestAndRefresh(R.string.file_rename_error) { renameTorrentFile(hashString, oldName, newName) }
+            performRequestAndRefresh(R.string.torrents_pause_error) { pauseTorrents(ids) }
 
         override fun remove(hashStrings: List<String>, deleteFiles: Boolean) =
             performRequestAndRefresh(R.string.torrents_remove_error) { removeTorrents(hashStrings, deleteFiles) }
@@ -399,8 +342,6 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
                 combine(
                     nameFilterFlow,
                     it.statusFilterMode,
-                    it.labelFilter,
-                    it.trackerFilter,
                     it.directoryFilter,
                     ::createFilterPredicate
                 )
@@ -425,15 +366,11 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
     private fun createFilterPredicate(
         nameFilter: String,
         statusFilterMode: StatusFilterMode,
-        labelFilter: String?,
-        trackerFilter: String,
-        directoryFilter: NormalizedRpcPath,
+        directoryFilter: String,
     ): (Torrent) -> Boolean {
         return { torrent: Torrent ->
             (nameFilter.isEmpty() || torrent.name.contains(nameFilter, true)) &&
                     statusFilterAcceptsTorrent(torrent, statusFilterMode) &&
-                    (labelFilter.isNullOrEmpty() || torrent.labels.contains(labelFilter)) &&
-                    (trackerFilter.isEmpty() || (torrent.trackerSites.contains(trackerFilter))) &&
                     (directoryFilter.isEmpty() || torrent.downloadDirectory == directoryFilter)
         }
     }
@@ -448,10 +385,9 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
                     SortMode.Status -> o1.status.compareTo(o2.status)
                     SortMode.Progress -> o1.percentDone.compareTo(o2.percentDone)
                     SortMode.Eta -> nullsFirst<Duration>().compare(o1.eta, o2.eta)
-                    SortMode.Ratio -> o1.ratio.compareTo(o2.ratio)
-                    SortMode.Size -> o1.totalSize.bytes.compareTo(o2.totalSize.bytes)
-                    SortMode.AddedDate -> nullsFirst<Instant>().compare(o1.addedDate, o2.addedDate)
-                    SortMode.LastActivity -> nullsFirst<Instant>().compare(o1.activityDate, o2.activityDate)
+                    SortMode.Size -> o1.sizeWhenDone.bytes.compareTo(o2.sizeWhenDone.bytes)
+                    // rqbit doesn't report date, but ids are assigned in ascending order
+                    SortMode.AddedDate -> o1.id.compareTo(o2.id)
                 }
                 if (sortMode != SortMode.Name && compared == 0) {
                     compared = nameComparator.compare(o1.name, o2.name)
@@ -467,32 +403,12 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
     companion object {
         fun statusFilterAcceptsTorrent(torrent: Torrent, filterMode: StatusFilterMode): Boolean {
             return when (filterMode) {
-                StatusFilterMode.Active -> (torrent.status == TorrentStatus.Downloading && !torrent.isDownloadingStalled) ||
-                        (torrent.status == TorrentStatus.Seeding && !torrent.isSeedingStalled)
-
-                StatusFilterMode.Downloading -> when (torrent.status) {
-                    TorrentStatus.Downloading,
-                    TorrentStatus.QueuedForDownloading,
-                        -> true
-
-                    else -> false
-                }
-
-                StatusFilterMode.Seeding -> when (torrent.status) {
-                    TorrentStatus.Seeding,
-                    TorrentStatus.QueuedForSeeding,
-                        -> true
-
-                    else -> false
-                }
-
-                StatusFilterMode.Paused -> (torrent.status == TorrentStatus.Paused)
-                StatusFilterMode.Checking -> when (torrent.status) {
-                    TorrentStatus.Checking, TorrentStatus.QueuedForChecking -> true
-                    else -> false
-                }
-
-                StatusFilterMode.Errored -> (torrent.error != null)
+                StatusFilterMode.Active -> torrent.downloadSpeed.bytesPerSecond != 0L || torrent.uploadSpeed.bytesPerSecond != 0L
+                StatusFilterMode.Downloading -> torrent.status == TorrentStatus.Downloading
+                StatusFilterMode.Seeding -> torrent.status == TorrentStatus.Seeding
+                StatusFilterMode.Paused -> torrent.status == TorrentStatus.Paused
+                StatusFilterMode.Checking -> torrent.status == TorrentStatus.Checking
+                StatusFilterMode.Errored -> torrent.errorString != null
                 StatusFilterMode.All -> true
             }
         }
@@ -501,20 +417,12 @@ class TorrentsListScreenViewModel(application: Application, savedStateHandle: Sa
 
 interface TorrentsOperations {
     fun start(ids: Set<Int>)
-    fun startNow(ids: Set<Int>)
     fun stop(ids: Set<Int>)
-    fun verify(ids: Set<Int>)
-    fun reannounce(ids: Set<Int>)
-    fun rename(hashString: String, oldName: String, newName: String)
     fun remove(hashStrings: List<String>, deleteFiles: Boolean)
 }
 
 class FakeTorrentsOperations : TorrentsOperations {
     override fun start(ids: Set<Int>) = Unit
-    override fun startNow(ids: Set<Int>) = Unit
     override fun stop(ids: Set<Int>) = Unit
-    override fun verify(ids: Set<Int>) = Unit
-    override fun reannounce(ids: Set<Int>) = Unit
-    override fun rename(hashString: String, oldName: String, newName: String) = Unit
     override fun remove(hashStrings: List<String>, deleteFiles: Boolean) = Unit
 }

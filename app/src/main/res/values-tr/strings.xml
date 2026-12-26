@@ -28,7 +28,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="sort">Tür</string>
     <string name="progress">İlerleme</string>
     <string name="eta">ETA</string>
-    <string name="ratio">Oran</string>
     <string name="size">Boyut</string>
     <string name="added_date">Eklenme tarihi</string>
 
@@ -45,7 +44,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="torrents_errored">Hatalı (%d)</string>
 
     <!-- e.g. "example.com (42)" -->
-    <string name="trackers_spinner_text">%1$s (%2$d)</string>
     <string name="directories_spinner_text">%1$s (%2$d)</string>
 
     <plurals name="torrents_selected">
@@ -58,23 +56,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">%d dosya seçildi</item>
     </plurals>
 
-    <plurals name="trackers_selected">
-        <item quantity="one">%d izleyici seçildi</item>
-        <item quantity="other">%d izleyici seçildi</item>
-    </plurals>
-
-    <plurals name="peers_plural">
-        <item quantity="one">%d kullanıcı</item>
-        <item quantity="other">%d eş</item>
-    </plurals>
-
-    <string name="next_update">Sonraki güncelleme %s</string>
-    <string name="add_trackers">İzleyicilere ekle</string>
-    <string name="edit_tracker">İzleyici düzenle</string>
-
-    <string name="tracker_announce_url">İzleyici duyuru URL\'si</string>
-    <string name="trackers_announce_urls">İzleyicilerin duyuru URL\'leri</string>
-
     <string name="torrent_finished">Torrent bitirildi</string>
     <string name="torrent_added">Torrent eklendi</string>
 
@@ -82,7 +63,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="details">Ayrıntılar</string>
     <string name="files">Dosyalar</string>
-    <string name="trackers">İzleyiciler</string>
     <string name="directories">Dizinler</string>
     <string name="peers">Eşler</string>
     <string name="limits">Sınırlar</string>
@@ -95,16 +75,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="uploaded">Yüklenildi</string>
     <string name="download_speed">İndirme hızı</string>
     <string name="upload_speed">Yükleme hızı</string>
-    <string name="seeders">Gönderenler</string>
-    <string name="leechers">İndirenler</string>
-    <string name="last_activity">Son etkinlik</string>
 
     <string name="total_size">Toplam boyut</string>
     <string name="location">Konum</string>
     <string name="hash">Hash</string>
-    <string name="created_by">Oluşturan</string>
-    <string name="created_on">Oluşturma tarihi</string>
-    <string name="comment">Yorum</string>
     <string name="parent_directory_list_item_label">..</string>
 
     <string name="progress_string">%s%%</string>
@@ -114,42 +88,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <!-- e.g. "100 MiB of 200 MiB (50%)" -->
     <string name="completed_string">%2$s\'dan %1$s (%%%3$s)</string>
 
-    <string name="priority">Öncelik</string>
-    <string name="high_priority">Yüksek</string>
-    <string name="normal_priority">Normal</string>
-    <string name="low_pririty">Düşük</string>
-    <string name="mixed_priority">Karışık</string>
-
     <string name="download_verb">İndir</string>
     <string name="not_download">İndirme</string>
 
     <string name="no_files">Dosya yok.</string>
 
-    <string name="tracker_inactive">Ettkin değil</string>
-    <string name="tracker_updating">Güncelleniyor</string>
-    <string name="tracker_error">Hata: %s</string>
-
     <string name="loading">Yükleniyor\u2026</string>
     <string name="no_peers">Eş yok</string>
 
-    <string name="no_trackers">İzleyici yok</string>
-
-    <string name="speed">Hız</string>
-    <string name="honor_global_limits">Evrensel saygınlık sınırları</string>
     <string name="download_noun">İndir</string>
     <string name="upload_noun">Yükle</string>
-
-    <string name="seeding">Gönderme</string>
-
-    <string name="ratio_limit">Oran sınırı</string>
-    <string name="ratio_limit_global">Evrensel ayarları kullan</string>
-    <string name="ratio_limit_unlimited">Oran ne olursa olsun gönderimde kal</string>
-
-    <string name="idle_seeding">Boşta gönderme </string>
-    <string name="idle_seeding_global">Evrensel ayarları kullan</string>
-    <string name="idle_seeding_unlimited">Etkinlik ne olursa olsun gönder</string>
-
-    <string name="maximum_peers">Azami Eşler</string>
 
     <string name="settings">Ayarlar</string>
     <string name="notifications">Bildirimler</string>
@@ -201,51 +149,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="download_directory">İndirme dizini</string>
 
-    <string name="server_settings_downloading">İndiriliyor</string>
-    <string name="server_settings_seeding">Gönderiliyor</string>
-    <string name="server_settings_queue">Kuyruk</string>
     <string name="server_settings_speed">Hız</string>
-    <string name="server_settings_network">Ağ</string>
 
     <string name="start_added_torrents">Eklenen torrentleri başlat</string>
-    <string name="rename_incomplete_files">Tamamlanmamış dosyaların adlarına \".part\" ekleyin</string>
-    <string name="incomplete_files_directory">Tamamlanmamış dosyalar için dizin</string>
-    <string name="stop_seeding_at_ratio">Göndermeyi bu oranda durdur</string>
-    <string name="stop_seeding_if_idle_for">Boşta kalırsa göndermeyi durdur</string>
-    <string name="maximum_active_downloads">Azami etkin indirmeler</string>
-    <string name="maximum_active_uploads">Azami etkin yüklemeler</string>
-    <string name="ignore_queue">Boşta kalırsa kuyruk konumunu yoksay</string>
-    <string name="alternative_limits">Muadil sınırlar</string>
-    <string name="enable">Etkinleştir</string>
     <string name="text_field_suffix_kbps">kB/s</string>
-    <string name="scheduled">Tarifeli</string>
-    <string name="from">İtibaren</string>
-    <string name="to">İçin</string>
-    <string name="every_day">Her gün</string>
-    <string name="weekdays">Hafta içi</string>
-    <string name="weekends">Hafta sonu</string>
-    <string name="connection">Bağlantı</string>
-    <string name="peer_port">Eş bağlantı noktası</string>
-    <string name="random_port">Transmission başlangıcında rastgele bağlantı noktası</string>
-    <string name="port_forwarding">Bağlantı noktası iletmeyi etkinleştir</string>
-    <string name="encryption">Şifreleme</string>
-    <string name="encryption_mode_allowed">İzin ver</string>
-    <string name="encryption_mode_preferred">Tercih et</string>
-    <string name="encryption_mode_required">Zorunlu</string>
-    <string name="enable_utp">UTP\'yi etkinleştir</string>
-    <string name="enable_pex">PEX\'i etkinleştir</string>
-    <string name="enable_dht">DHT\'yi etkinleştir</string>
-    <string name="enable_lpd">LPD\'yi etkinleştir</string>
-    <string name="peer_limits">Eş sınırı</string>
-    <string name="maximum_peers_per_torrent">Torrent başına azami eş</string>
-    <string name="maximum_peers_globally">Genel azami eş</string>
 
     <string name="start_downloading_after_adding">Ekledikten sonra indirmeye başla</string>
 
     <string name="add_torrent_link">Torrent bağlantısını ekle</string>
 
     <string name="current_session">Mevcut oturum</string>
-    <string name="total">Toplam</string>
     <string name="duration">Süre</string>
     <string name="close">Kapat</string>
     <string name="server_stats">Sunucu istatistikleri</string>
@@ -262,11 +175,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <!-- e.g. "21 s" -->
     <string name="duration_seconds">%d sn</string>
 
-    <plurals name="started_times">
-        <item quantity="one">%d\'de başladı</item>
-        <item quantity="other">%d\'de başladı</item>
-    </plurals>
-
     <string name="start">Başlat</string>
     <string name="pause">Duraklat</string>
 
@@ -275,8 +183,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">Seçilen %d torrenti silmek istediğinizden emin misiniz?</item>
     </plurals>
     <string name="delete_files">Ayrıca sabit diskteki dosyaları da silin</string>
-    <string name="check_local_data">Yerel verileri denetle</string>
-    <string name="reannounce">Yeniden duyurma</string>
     <!-- e.g. "100 MiB, uploaded 200 MiB" -->
     <string name="uploaded_string">%1$s\'dan %2$s yüklendi</string>
 
@@ -291,12 +197,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">%d eşe gönderiliyor</item>
     </plurals>
     <string name="torrent_seeding_stalled">Gönderiliyor</string>
-    <string name="torrent_queued">Sıraya alındı</string>
-    <string name="torrent_queued_for_checking">Denetim için sıraya alındı</string>
-    <plurals name="remove_trackers_message">
-        <item quantity="one">Seçilen %d izleyiciyi kaldırmak istediğinizden emin misiniz?</item>
-        <item quantity="other">Seçilen %d izleyiciyi kaldırmak istediğinizden emin misiniz?</item>
-    </plurals>
 
     <string-array name="size_units">
         <item>%s B</item>
@@ -324,13 +224,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="remove_torrent_message">Bu torrent\'i kaldırmak istediğinden emin misin?</string>
 
-    <string name="set_location">Konumu ayarla</string>
-    <string name="move_files">Geçerli dizinden dosyaları taşı</string>
-
-    <string name="rename">Yeniden adlandır</string>
-
-    <string name="file_name">Dosya adı</string>
-
     <string name="about">Hakkında</string>
     <string name="authors">Yazarlar</string>
     <string name="translators">Çevirmenler</string>
@@ -351,11 +244,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="torrents">Torrentler</string>
 
     <string name="prefs_delete_files_title">Torrent kaldırırken sabit diskteki dosyaları silin</string>
-    <string name="alternative_speed_limits">Muadil hız sınırları</string>
-
-
-    <string name="free_space">Boş alan: %s</string>
-    <string name="free_space_error">Boş alan elde edilirken hata oluştu</string>
 
     <string name="notify_on_finished">Biten torrentleri bildir</string>
     <string name="notify_on_added">Eklenen torrentleri bildir</string>
@@ -383,6 +271,5 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="proxy_settings">Vekil ayarları</string>
     <string name="proxy_type">Vekil türü</string>
     <string name="proxy_type_default">Varsayılan</string>
-    <string name="date_time_with_relative">%1$s (%2$s)</string>
 
     </resources>

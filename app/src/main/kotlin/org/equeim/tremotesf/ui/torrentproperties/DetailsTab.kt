@@ -4,9 +4,6 @@
 
 package org.equeim.tremotesf.ui.torrentproperties
 
-import android.text.format.DateUtils
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,53 +15,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.core.util.PatternsCompat
 import org.equeim.tremotesf.R
-import org.equeim.tremotesf.rpc.normalizePath
 import org.equeim.tremotesf.rpc.requests.FileSize
 import org.equeim.tremotesf.rpc.requests.TorrentStatus
 import org.equeim.tremotesf.rpc.requests.TransferRate
 import org.equeim.tremotesf.rpc.requests.torrentproperties.TorrentDetails
-import org.equeim.tremotesf.rpc.toNativeSeparators
 import org.equeim.tremotesf.ui.ComponentPreview
 import org.equeim.tremotesf.ui.Dimens
 import org.equeim.tremotesf.ui.components.TremotesfDetailsGrid
-import org.equeim.tremotesf.ui.components.TremotesfLabelsList
 import org.equeim.tremotesf.ui.components.TremotesfSectionHeader
 import org.equeim.tremotesf.ui.utils.formatTorrentEta
-import org.equeim.tremotesf.ui.utils.rememberDateTimeFormatter
 import org.equeim.tremotesf.ui.utils.rememberFileSizeFormatter
-import org.equeim.tremotesf.ui.utils.rememberNumberFormat
-import java.text.DecimalFormat
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun DetailsTab(
     innerPadding: PaddingValues,
-    torrentDetails: TorrentDetails,
-    shouldShowLabels: State<Boolean>,
-    navigateToLabelsEditDialog: () -> Unit
+    torrentDetails: TorrentDetails
 ) {
     TremotesfDetailsGrid(
         modifier = Modifier
@@ -74,8 +44,6 @@ fun DetailsTab(
             .padding(Dimens.screenContentPadding())
     ) {
         val fileSizeFormatter = rememberFileSizeFormatter()
-        val formatTime = rememberTimeFormatter()
-
         TremotesfSectionHeader(
             R.string.activity,
             modifier = Modifier.span { maxLineSpan }
@@ -84,16 +52,6 @@ fun DetailsTab(
         CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodyMedium) {
             Text(stringResource(R.string.completed))
             Text(fileSizeFormatter.formatFileSize(torrentDetails.completedSize))
-
-            Text(stringResource(R.string.downloaded))
-            Text(fileSizeFormatter.formatFileSize(torrentDetails.totalDownloaded))
-
-            Text(stringResource(R.string.uploaded))
-            Text(fileSizeFormatter.formatFileSize(torrentDetails.totalUploaded))
-
-            Text(stringResource(R.string.ratio))
-            val ratioFormatter = rememberNumberFormat { DecimalFormat("0.00") }
-            Text(ratioFormatter.format(torrentDetails.ratio))
 
             Text(stringResource(R.string.download_speed))
             Text(fileSizeFormatter.formatTransferRate(torrentDetails.downloadSpeed))
@@ -104,23 +62,24 @@ fun DetailsTab(
             Text(stringResource(R.string.eta))
             Text(formatTorrentEta(torrentDetails.eta))
 
-            Text(stringResource(R.string.seeders))
-            Text(torrentDetails.totalSeedersFromTrackers.toString())
+            Text(stringResource(R.string.peers))
+            Text(torrentDetails.peersCount.toString())
+        }
 
-            Text(stringResource(R.string.web_seeders_sending_to_us))
-            Text(torrentDetails.webSeedersSendingToUsCount.toString())
+        // rqbit resets these when torrent is paused or restarted
+        TremotesfSectionHeader(
+            R.string.current_session,
+            modifier = Modifier
+                .span { maxLineSpan }
+                .padding(top = Dimens.SpacingSmall)
+        )
 
-            Text(stringResource(R.string.leechers))
-            Text(torrentDetails.totalLeechersFromTrackers.toString())
+        CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodyMedium) {
+            Text(stringResource(R.string.downloaded))
+            Text(fileSizeFormatter.formatFileSize(torrentDetails.totalDownloaded))
 
-            Text(stringResource(R.string.peers_sending_to_us))
-            Text(torrentDetails.peersSendingToUsCount.toString())
-
-            Text(stringResource(R.string.peers_getting_from_us))
-            Text(torrentDetails.peersGettingFromUsCount.toString())
-
-            Text(stringResource(R.string.last_activity))
-            Text(torrentDetails.activityDate?.let(formatTime).orEmpty())
+            Text(stringResource(R.string.uploaded))
+            Text(fileSizeFormatter.formatFileSize(torrentDetails.totalUploaded))
         }
 
         TremotesfSectionHeader(
@@ -136,78 +95,15 @@ fun DetailsTab(
 
             Text(stringResource(R.string.location))
             SelectionContainer {
-                Text(torrentDetails.downloadDirectory.toNativeSeparators())
+                Text(torrentDetails.location)
             }
 
             Text(stringResource(R.string.hash))
             SelectionContainer {
                 Text(torrentDetails.hashString)
             }
-
-            Text(stringResource(R.string.created_by))
-            Text(torrentDetails.creator)
-
-            Text(stringResource(R.string.created_on))
-            Text(torrentDetails.creationDate?.let(formatTime).orEmpty())
-
-            if (torrentDetails.comment.isNotBlank()) {
-                Text(stringResource(R.string.comment))
-                SelectionContainer {
-                    val linkColor = MaterialTheme.colorScheme.primary
-                    val annotated = remember(torrentDetails.comment, linkColor) {
-                        torrentDetails.comment.annotateLinks(linkColor)
-                    }
-                    Text(annotated)
-                }
-            }
-
-            if (shouldShowLabels.value) {
-                Text(stringResource(R.string.labels))
-                Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)) {
-                    TremotesfLabelsList(
-                        labels = torrentDetails.labels,
-                        showEditButton = true,
-                        onEditButtonClicked = navigateToLabelsEditDialog
-                    )
-                }
-            }
         }
     }
-}
-
-@Composable
-private fun rememberTimeFormatter(): (Instant) -> String {
-    val dateTimeFormatter = rememberDateTimeFormatter {
-        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-    }
-    val resources = LocalResources.current
-    return { time ->
-        val absolute = dateTimeFormatter.format(time.atZone(ZoneId.systemDefault()))
-        val now = Instant.now()
-        val relativeMillis = Duration.between(time, now).toMillis()
-        if (abs(relativeMillis) < DateUtils.WEEK_IN_MILLIS) {
-            val relative = DateUtils.getRelativeTimeSpanString(
-                time.toEpochMilli(),
-                now.toEpochMilli(),
-                DateUtils.MINUTE_IN_MILLIS,
-                0
-            )
-            resources.getString(R.string.date_time_with_relative, absolute, relative)
-        } else {
-            absolute
-        }
-    }
-}
-
-private fun String.annotateLinks(color: Color): AnnotatedString {
-    val styles = TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline))
-    return AnnotatedString(this, annotations = PatternsCompat.WEB_URL.toRegex().findAll(this).map {
-        AnnotatedString.Range(
-            item = LinkAnnotation.Url(it.value, styles),
-            start = it.range.first,
-            end = it.range.last + 1
-        )
-    }.toList())
 }
 
 @Preview
@@ -215,9 +111,7 @@ private fun String.annotateLinks(color: Color): AnnotatedString {
 private fun DetailsTabPreview() = ComponentPreview {
     DetailsTab(
         innerPadding = PaddingValues(),
-        torrentDetails = TORRENT_DETAILS_FOR_PREVIEW,
-        shouldShowLabels = remember { mutableStateOf(true) },
-        navigateToLabelsEditDialog = {}
+        torrentDetails = TORRENT_DETAILS_FOR_PREVIEW
     )
 }
 
@@ -225,30 +119,16 @@ private val TORRENT_DETAILS_FOR_PREVIEW: TorrentDetails by lazy {
     TorrentDetails(
         id = 42,
         hashString = "",
-        magnetLink = "",
         name = "Cat.",
         status = TorrentStatus.Downloading,
-        downloadDirectory = "/tmp".normalizePath(null),
+        location = "/tmp",
         eta = 666.seconds,
-        ratio = 6.9,
         totalSize = FileSize.fromBytes(11111111),
         completedSize = FileSize.fromBytes(1),
+        totalDownloaded = FileSize.fromBytes(111),
         totalUploaded = FileSize.fromBytes(777),
         downloadSpeed = TransferRate.fromKiloBytesPerSecond(100000),
         uploadSpeed = TransferRate.fromKiloBytesPerSecond(10000),
-        peersSendingToUsCount = 33,
-        peersGettingFromUsCount = 99,
-        webSeedersSendingToUsCount = 4,
-        addedDate = LocalDate.of(2024, 1, 1).atStartOfDay().toInstant(ZoneOffset.UTC),
-        labels = listOf("Cat.", "Cats", "Felines"),
-        totalDownloaded = FileSize.fromBytes(111),
-        activityDate = LocalDate.of(2025, 1, 1).atStartOfDay().toInstant(ZoneOffset.UTC),
-        creationDate = LocalDate.of(2020, 1, 1).atStartOfDay().toInstant(ZoneOffset.UTC),
-        comment = "Hmm https://github.com",
-        creator = "Dude",
-        trackerStats = listOf(
-            TorrentDetails.TrackerStats(seeders = 6, leechers = 9),
-            TorrentDetails.TrackerStats(seeders = 99, leechers = 999),
-        )
+        peersCount = 33
     )
 }

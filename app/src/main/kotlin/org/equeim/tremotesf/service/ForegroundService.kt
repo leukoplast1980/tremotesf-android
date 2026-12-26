@@ -26,7 +26,7 @@ import org.equeim.tremotesf.rpc.GlobalServers
 import org.equeim.tremotesf.rpc.PeriodicServerStateUpdater
 import org.equeim.tremotesf.rpc.RpcRequestState
 import org.equeim.tremotesf.rpc.Server
-import org.equeim.tremotesf.rpc.requests.SessionStatsResponseArguments
+import org.equeim.tremotesf.rpc.requests.SessionStats
 import org.equeim.tremotesf.ui.AppForegroundTracker
 import org.equeim.tremotesf.ui.Settings
 import org.equeim.tremotesf.ui.utils.Utils
@@ -201,7 +201,7 @@ class ForegroundService : LifecycleService() {
 
     private fun updatePersistentNotification(
         currentServer: Server?,
-        sessionStats: RpcRequestState<SessionStatsResponseArguments>,
+        sessionStats: RpcRequestState<SessionStats>,
     ) {
         if (!stopUpdatingNotification) {
             PeriodicServerStateUpdater.notificationsController.updatePersistentNotification(currentServer, sessionStats)

@@ -20,7 +20,7 @@ import org.equeim.tremotesf.rpc.RpcRequestError
 import org.equeim.tremotesf.rpc.RpcRequestState
 import org.equeim.tremotesf.rpc.Server
 import org.equeim.tremotesf.rpc.getErrorString
-import org.equeim.tremotesf.rpc.requests.SessionStatsResponseArguments
+import org.equeim.tremotesf.rpc.requests.SessionStats
 import org.equeim.tremotesf.ui.NavigationActivity
 import org.equeim.tremotesf.ui.Settings
 import org.equeim.tremotesf.ui.toInternalDeepLink
@@ -133,7 +133,7 @@ class NotificationsController(private val context: Context, coroutineScope: Coro
 
     fun buildPersistentNotification(
         currentServer: Server?,
-        sessionStats: RpcRequestState<SessionStatsResponseArguments>,
+        sessionStats: RpcRequestState<SessionStats>,
     ): Notification {
         val notificationBuilder =
             Notification.Builder(context, PERSISTENT_NOTIFICATION_CHANNEL_ID)
@@ -211,7 +211,7 @@ class NotificationsController(private val context: Context, coroutineScope: Coro
 
     fun updatePersistentNotification(
         currentServer: Server?,
-        sessionStats: RpcRequestState<SessionStatsResponseArguments>,
+        sessionStats: RpcRequestState<SessionStats>,
     ) {
         if (notificationManager != null) {
             Timber.d("Updating persistent notification")

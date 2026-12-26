@@ -17,39 +17,27 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
@@ -65,7 +53,6 @@ import org.equeim.tremotesf.ui.Dimens
 import org.equeim.tremotesf.ui.FileDownload
 import org.equeim.tremotesf.ui.Folder
 import org.equeim.tremotesf.ui.InsertDriveFile
-import org.equeim.tremotesf.ui.LowPriority
 
 @Composable
 fun TremotesfTorrentsFilesList(
@@ -265,115 +252,6 @@ private fun SelectionPanel(
                 }
             )
         }
-
-        TremotesfIconButtonWithTooltipAndMenu(Icons.Filled.LowPriority, R.string.priority) {
-            val selectedItemsPriority: TorrentFilesTree.Item.Priority = remember {
-                computeSelectedItemsPriority(selectionState, filesTree)
-            }
-
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.high_priority)) },
-                leadingIcon = {
-                    RadioButton(
-                        selected = (selectedItemsPriority == TorrentFilesTree.Item.Priority.High),
-                        onClick = null
-                    )
-                },
-                onClick = {
-                    filesTree.setItemsPriority(
-                        selectionState.getSelectedItemsNodeIndexes(),
-                        TorrentFilesTree.Item.Priority.High
-                    )
-                    dismiss()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.normal_priority)) },
-                leadingIcon = {
-                    RadioButton(
-                        selected = (selectedItemsPriority == TorrentFilesTree.Item.Priority.Normal),
-                        onClick = null
-                    )
-                },
-                onClick = {
-                    filesTree.setItemsPriority(
-                        selectionState.getSelectedItemsNodeIndexes(),
-                        TorrentFilesTree.Item.Priority.Normal
-                    )
-                    dismiss()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.low_pririty)) },
-                leadingIcon = {
-                    RadioButton(
-                        selected = (selectedItemsPriority == TorrentFilesTree.Item.Priority.Low),
-                        onClick = null
-                    )
-                },
-                onClick = {
-                    filesTree.setItemsPriority(
-                        selectionState.getSelectedItemsNodeIndexes(),
-                        TorrentFilesTree.Item.Priority.Low
-                    )
-                    dismiss()
-                }
-            )
-            if (selectedItemsPriority == TorrentFilesTree.Item.Priority.Mixed) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.mixed_priority)) },
-                    leadingIcon = {
-                        RadioButton(selected = true, onClick = null)
-                    },
-                    onClick = { dismiss() }
-                )
-            }
-        }
-
-        var showRenameDialogForNodePath: TorrentFilesTree.NodePath? by rememberSaveable { mutableStateOf(null) }
-
-        val enableRenameButton: Boolean by remember { derivedStateOf { selectionState.selectedKeys.size == 1 } }
-        TremotesfIconButtonWithTooltip(Icons.Filled.Edit, R.string.rename, enabled = enableRenameButton) {
-            showRenameDialogForNodePath = selectionState.selectedKeys.firstOrNull()
-        }
-
-        showRenameDialogForNodePath?.let { nodePath ->
-            var newName: String by rememberSaveable {
-                mutableStateOf(filesTree.getCurrentNodeChildByIndexPath(nodePath)?.name.orEmpty())
-            }
-            val rename = {
-                if (newName.isNotBlank()) {
-                    filesTree.renameFile(nodePath, newName)
-                    showRenameDialogForNodePath = null
-                }
-            }
-            AlertDialog(
-                onDismissRequest = { showRenameDialogForNodePath = null },
-                text = {
-                    val focusRequester = rememberTremotesfInitialFocusRequester()
-                    OutlinedTextField(
-                        value = newName,
-                        onValueChange = { newName = it },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions { rename() },
-                        label = { Text(stringResource(R.string.file_name)) },
-                        modifier = Modifier.focusRequester(focusRequester)
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = rename,
-                        enabled = newName.isNotBlank()
-                    ) { Text(stringResource(android.R.string.ok)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showRenameDialogForNodePath = null }) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
-                }
-            )
-        }
     }
 }
 
@@ -382,24 +260,4 @@ private fun TremotesfMultiSelectionState<TorrentFilesTree.Item, TorrentFilesTree
     selectedKeys.mapTo(indexes) { it.indices.last() }
     indexes.sort()
     return indexes
-}
-
-private fun computeSelectedItemsPriority(
-    selectionState: TremotesfMultiSelectionState<TorrentFilesTree.Item, TorrentFilesTree.NodePath>,
-    filesTree: TorrentFilesTree
-): TorrentFilesTree.Item.Priority {
-    var priority: TorrentFilesTree.Item.Priority? = null
-    for (key in selectionState.selectedKeys) {
-        val item = filesTree.getCurrentNodeChildByIndexPath(key) ?: continue
-        if (priority == null) {
-            priority = item.priority
-            if (item.priority == TorrentFilesTree.Item.Priority.Mixed) {
-                break
-            }
-        } else if (item.priority != priority) {
-            priority = TorrentFilesTree.Item.Priority.Mixed
-            break
-        }
-    }
-    return priority ?: TorrentFilesTree.Item.Priority.Normal
 }

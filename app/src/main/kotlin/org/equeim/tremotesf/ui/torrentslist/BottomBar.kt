@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.BottomAppBarScrollBehavior
@@ -60,14 +61,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.equeim.tremotesf.R
-import org.equeim.tremotesf.rpc.RpcRequestState
 import org.equeim.tremotesf.rpc.requests.Torrent
 import org.equeim.tremotesf.ui.Dimens
 import org.equeim.tremotesf.ui.FilterList
-import org.equeim.tremotesf.ui.TransmissionSettingsIcon
 import org.equeim.tremotesf.ui.addtorrent.TORRENT_FILE_MIME_TYPE
 import org.equeim.tremotesf.ui.components.TremotesfFloatingActionButtonWithTooltip
 import org.equeim.tremotesf.ui.components.TremotesfIconButtonWithTooltip
@@ -85,12 +83,9 @@ fun BottomBar(
     currentServer: State<String?>,
     setCurrentServer: (String) -> Unit,
     servers: State<List<String>>,
-    alternativeSpeedLimitsEnabled: StateFlow<RpcRequestState<Boolean>>,
-    setAlternativeSpeedLimitsEnabled: (Boolean) -> Unit,
 
     sortAndFilterSettings: State<SortAndFilterSettings?>,
-    labelsEnabled: State<Boolean>,
-    showTransmissionSettingsButton: State<Boolean>,
+    showServerMenuButton: State<Boolean>,
     showFiltersAndSearchButtons: State<Boolean>,
     floatingActionButtonState: State<TorrentsListScreenViewModel.FloatingActionButtonState>,
 
@@ -117,7 +112,7 @@ fun BottomBar(
             cancelSearch()
         }
 
-        var showTransmissionSettingsBottomSheet: Boolean by rememberSaveable { mutableStateOf(false) }
+        var showServerMenuBottomSheet: Boolean by rememberSaveable { mutableStateOf(false) }
         var showFiltersBottomSheet: Boolean by rememberSaveable { mutableStateOf(false) }
         var showAddTorrentBottomSheet: Boolean by rememberSaveable { mutableStateOf(false) }
 
@@ -128,12 +123,12 @@ fun BottomBar(
                 }
             } else {
                 Buttons(
-                    showTransmissionSettingsButton = showTransmissionSettingsButton,
+                    showServerMenuButton = showServerMenuButton,
                     showFiltersAndSearchButtons = showFiltersAndSearchButtons,
                     sortAndFilterSettings = sortAndFilterSettings,
                     floatingActionButtonState = floatingActionButtonState,
                     setShouldConnectToServer = setShouldConnectToServer,
-                    showTransmissionSettingsBottomSheet = { showTransmissionSettingsBottomSheet = true },
+                    showServerMenuBottomSheet = { showServerMenuBottomSheet = true },
                     showFiltersBottomSheet = { showFiltersBottomSheet = true },
                     showSearchBar = { showSearchBar = true },
                     showAddTorrentBottomSheet = { showAddTorrentBottomSheet = true },
@@ -142,19 +137,17 @@ fun BottomBar(
             }
         }
 
-        if (showTransmissionSettingsBottomSheet) {
-            TransmissionSettingsBottomSheet(
+        if (showServerMenuBottomSheet) {
+            ServerMenuBottomSheet(
                 shouldConnectToServer = shouldConnectToServer,
                 setShouldConnectToServer = setShouldConnectToServer,
                 currentServer = currentServer,
                 setCurrentServer = setCurrentServer,
                 servers = servers,
-                alternativeSpeedLimitsEnabled = alternativeSpeedLimitsEnabled,
-                setAlternativeSpeedLimitsEnabled = setAlternativeSpeedLimitsEnabled,
                 navigateToConnectionSettingsScreen = navigateToConnectionSettingsScreen,
                 navigateToServerSettingsScreen = navigateToServerSettingsScreen,
                 navigateToServerStatsDialog = navigateToServerStatsDialog,
-                onDismissRequest = { showTransmissionSettingsBottomSheet = false }
+                onDismissRequest = { showServerMenuBottomSheet = false }
             )
         }
 
@@ -163,7 +156,6 @@ fun BottomBar(
                 FiltersBottomSheet(
                     onDismissRequest = { showFiltersBottomSheet = false },
                     sortAndFilterSettings = it,
-                    labelsEnabled = labelsEnabled,
                     allTorrents = allTorrents
                 )
             }
@@ -220,12 +212,12 @@ fun BottomBar(
 
 @Composable
 private fun Buttons(
-    showTransmissionSettingsButton: State<Boolean>,
+    showServerMenuButton: State<Boolean>,
     showFiltersAndSearchButtons: State<Boolean>,
     sortAndFilterSettings: State<SortAndFilterSettings?>,
     floatingActionButtonState: State<TorrentsListScreenViewModel.FloatingActionButtonState>,
     setShouldConnectToServer: (Boolean) -> Unit,
-    showTransmissionSettingsBottomSheet: () -> Unit,
+    showServerMenuBottomSheet: () -> Unit,
     showFiltersBottomSheet: () -> Unit,
     showSearchBar: () -> Unit,
     showAddTorrentBottomSheet: () -> Unit,
@@ -242,11 +234,11 @@ private fun Buttons(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)
         ) {
-            if (showTransmissionSettingsButton.value) {
+            if (showServerMenuButton.value) {
                 TremotesfIconButtonWithTooltip(
-                    icon = TransmissionSettingsIcon,
-                    textId = R.string.transmission_settings
-                ) { showTransmissionSettingsBottomSheet() }
+                    icon = Icons.Filled.Settings,
+                    textId = R.string.server
+                ) { showServerMenuBottomSheet() }
             }
             if (showFiltersAndSearchButtons.value) {
                 Box {

@@ -38,10 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.equeim.tremotesf.R
 import org.equeim.tremotesf.common.AlphanumericComparator
-import org.equeim.tremotesf.rpc.normalizePath
-import org.equeim.tremotesf.rpc.requests.NormalizedRpcPath
 import org.equeim.tremotesf.rpc.requests.Torrent
-import org.equeim.tremotesf.rpc.toNativeSeparators
 import org.equeim.tremotesf.ui.ComponentPreview
 import org.equeim.tremotesf.ui.Dimens
 import org.equeim.tremotesf.ui.Restore
@@ -62,7 +59,6 @@ import java.util.function.BiFunction
 fun FiltersBottomSheet(
     onDismissRequest: () -> Unit,
     sortAndFilterSettings: SortAndFilterSettings,
-    labelsEnabled: State<Boolean>,
     allTorrents: State<List<Torrent>>
 ) {
     ModalBottomSheet(
@@ -71,7 +67,6 @@ fun FiltersBottomSheet(
     ) {
         FiltersBottomSheetContent(
             sortAndFilterSettings = sortAndFilterSettings,
-            labelsEnabled = labelsEnabled,
             allTorrents = allTorrents
         )
     }
@@ -80,7 +75,6 @@ fun FiltersBottomSheet(
 @Composable
 private fun FiltersBottomSheetContent(
     sortAndFilterSettings: SortAndFilterSettings,
-    labelsEnabled: State<Boolean>,
     allTorrents: State<List<Torrent>>
 ) {
     Column(
@@ -124,10 +118,8 @@ private fun FiltersBottomSheetContent(
                         SortMode.Status -> R.string.status
                         SortMode.Progress -> R.string.progress
                         SortMode.Eta -> R.string.eta
-                        SortMode.Ratio -> R.string.ratio
                         SortMode.Size -> R.string.size
                         SortMode.AddedDate -> R.string.added_date
-                        SortMode.LastActivity -> R.string.last_activity
                     }
                 )
             },
@@ -149,7 +141,6 @@ private fun FiltersBottomSheetContent(
             derivedStateOf {
                 calculateFilters(
                     allTorrents.value,
-                    labelsEnabled.value,
                     comparator
                 )
             }
@@ -177,59 +168,12 @@ private fun FiltersBottomSheetContent(
             modifier = Modifier.fillMaxWidth()
         )
 
-        if (labelsEnabled.value) {
-            val currentLabelFilterString by sortAndFilterSettings.labelFilter.collectAsStateWithLifecycle()
-            val currentLabelFilter = remember {
-                derivedStateOf {
-                    calculatedFilters.labels.find { it.label == currentLabelFilterString }
-                        ?: CalculatedFilters.LabelFilter(currentLabelFilterString, 0)
-                }
-            }
-            TremotesfComboBox(
-                currentItem = currentLabelFilter::value,
-                updateCurrentItem = { sortAndFilterSettings.setLabelFilter(it.label) },
-                items = calculatedFilters.labels,
-                itemDisplayString = {
-                    if (it.label == "") {
-                        stringResource(R.string.torrents_all, it.torrentsCount)
-                    } else {
-                        stringResource(R.string.directories_spinner_text, it.label, it.torrentsCount)
-                    }
-                },
-                label = R.string.labels,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        val currentTrackerFilterString by sortAndFilterSettings.trackerFilter.collectAsStateWithLifecycle()
-        val currentTrackerFilter = remember {
-            derivedStateOf {
-                calculatedFilters.trackers.find { it.trackerSite == currentTrackerFilterString }
-                    ?: CalculatedFilters.TrackerFilter(currentTrackerFilterString, 0)
-            }
-        }
-        TremotesfComboBox(
-            currentItem = currentTrackerFilter::value,
-            updateCurrentItem = { sortAndFilterSettings.setTrackerFilter(it.trackerSite) },
-            items = calculatedFilters.trackers,
-            itemDisplayString = {
-                if (it.trackerSite.isEmpty()) {
-                    stringResource(R.string.torrents_all, it.torrentsCount)
-                } else {
-                    stringResource(R.string.trackers_spinner_text, it.trackerSite, it.torrentsCount)
-                }
-            },
-            label = R.string.trackers,
-            modifier = Modifier.fillMaxWidth()
-        )
-
         val currentDirectoryFilter by sortAndFilterSettings.directoryFilter.collectAsStateWithLifecycle()
         val currentDirectoryFilterCalculated = remember {
             derivedStateOf {
                 calculatedFilters.directories.find { it.directory == currentDirectoryFilter }
                     ?: CalculatedFilters.DirectoryFilter(
                         directory = currentDirectoryFilter,
-                        displayDirectory = currentDirectoryFilter.toNativeSeparators(),
                         torrentsCount = 0
                     )
             }
@@ -242,7 +186,7 @@ private fun FiltersBottomSheetContent(
                 if (it.directory.isEmpty()) {
                     stringResource(R.string.torrents_all, it.torrentsCount)
                 } else {
-                    stringResource(R.string.directories_spinner_text, it.displayDirectory, it.torrentsCount)
+                    stringResource(R.string.directories_spinner_text, it.directory, it.torrentsCount)
                 }
             },
             label = R.string.directories,
@@ -289,52 +233,30 @@ private fun SortOrderButtons(
 
 private data class CalculatedFilters(
     val statusFilterModesCounts: Map<StatusFilterMode, Int>,
-    val labels: List<LabelFilter>,
-    val trackers: List<TrackerFilter>,
     val directories: List<DirectoryFilter>
 ) {
-    data class LabelFilter(val label: String, val torrentsCount: Int)
-    data class TrackerFilter(val trackerSite: String, val torrentsCount: Int)
-    data class DirectoryFilter(val directory: NormalizedRpcPath, val displayDirectory: String, val torrentsCount: Int)
+    data class DirectoryFilter(val directory: String, val torrentsCount: Int)
 }
 
 private fun calculateFilters(
     torrents: List<Torrent>,
-    labelsEnabled: Boolean,
     comparator: AlphanumericComparator
 ): CalculatedFilters {
     val modes = mutableMapOf(StatusFilterMode.All to torrents.size)
-    val labels = if (labelsEnabled) {
-        sortedMapOf(comparator, "" to torrents.size)
-    } else {
-        null
-    }
-    val trackers = sortedMapOf(comparator, "" to torrents.size)
-    val directories = sortedMapOf(compareBy(comparator, NormalizedRpcPath::value), NormalizedRpcPath.EMPTY to torrents.size)
+    val directories = sortedMapOf(comparator, "" to torrents.size)
     for (torrent in torrents) {
         for (mode in STATUS_FILTER_MODES_WITHOUT_ALL) {
             if (statusFilterAcceptsTorrent(torrent, mode)) {
                 modes.compute(mode, IncrementCount)
             }
         }
-        if (labels != null) {
-            for (label in torrent.labels) {
-                labels.compute(label, IncrementCount)
-            }
-        }
-        for (tracker in torrent.trackerSites) {
-            trackers.compute(tracker, IncrementCount)
-        }
         directories.compute(torrent.downloadDirectory, IncrementCount)
     }
     return CalculatedFilters(
         statusFilterModesCounts = modes,
-        labels = labels?.map { CalculatedFilters.LabelFilter(it.key, it.value) }.orEmpty(),
-        trackers = trackers.map { CalculatedFilters.TrackerFilter(it.key, it.value) },
         directories = directories.map {
             CalculatedFilters.DirectoryFilter(
                 directory = it.key,
-                displayDirectory = it.key.toNativeSeparators(),
                 torrentsCount = it.value
             )
         }
@@ -359,13 +281,10 @@ private fun FiltersBottomSheetPreview() = ComponentPreview {
                 sortMode = MutableStateFlow(SortMode.Name),
                 sortOrder = MutableStateFlow(SortOrder.Ascending),
                 statusFilterMode = MutableStateFlow(StatusFilterMode.Downloading),
-                labelFilter = MutableStateFlow(""),
-                trackerFilter = MutableStateFlow(""),
-                directoryFilter = MutableStateFlow("".normalizePath(null)),
+                directoryFilter = MutableStateFlow(""),
                 isAnySettingChanged = MutableStateFlow(true)
             )
         },
-        labelsEnabled = remember { mutableStateOf(true) },
         allTorrents = remember { mutableStateOf(emptyList()) },
     )
 }

@@ -4,15 +4,10 @@
 
 package org.equeim.tremotesf.rpc.requests
 
-import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
-import org.equeim.tremotesf.rpc.ServerCapabilities
-import org.equeim.tremotesf.rpc.normalizePath
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 @JvmInline
 @Serializable
@@ -27,67 +22,109 @@ value class FileSize private constructor(val bytes: Long) {
 value class TransferRate private constructor(val bytesPerSecond: Long) {
     val kiloBytesPerSecond: Long get() = bytesPerSecond / 1000
 
-    object KiloBytesPerSecondSerializer : KSerializer<TransferRate> {
-        override val descriptor =
-            PrimitiveSerialDescriptor(KiloBytesPerSecondSerializer::class.qualifiedName!!, PrimitiveKind.LONG)
-
-        override fun deserialize(decoder: Decoder) = fromKiloBytesPerSecond(decoder.decodeLong())
-        override fun serialize(encoder: Encoder, value: TransferRate) = encoder.encodeLong(value.kiloBytesPerSecond)
-    }
-
     companion object {
+        fun fromBytesPerSecond(bytesPerSecond: Long) = TransferRate(bytesPerSecond)
         fun fromKiloBytesPerSecond(kiloBytesPerSecond: Long) = TransferRate(bytesPerSecond = kiloBytesPerSecond * 1000)
-
-        val MAX_VALUE = TransferRate(Long.MAX_VALUE)
     }
 }
 
+enum class TorrentStatus {
+    Paused,
+    Checking,
+    Downloading,
+    Seeding
+}
 
-@ConsistentCopyVisibility
-data class NormalizedRpcPath internal constructor(
-    val value: String,
-    internal val serverOs: ServerCapabilities.ServerOs?,
+@Serializable
+internal data class TorrentStats(
+    @SerialName("state")
+    val state: State,
+    @SerialName("file_progress")
+    val fileProgress: List<Long>,
+    @SerialName("error")
+    val error: String?,
+    @SerialName("progress_bytes")
+    val progressBytes: Long,
+    @SerialName("uploaded_bytes")
+    val uploadedBytes: Long,
+    /** Only includes wanted files */
+    @SerialName("total_bytes")
+    val totalBytes: Long,
+    @SerialName("finished")
+    val finished: Boolean,
+    /** Null when torrent is not in the [State.Live] state */
+    @SerialName("live")
+    val live: Live?,
 ) {
-    fun isEmpty(): Boolean = value.isEmpty()
+    @Serializable
+    enum class State {
+        @SerialName("initializing")
+        Initializing,
 
-    internal class Serializer(private val serverCapabilities: () -> ServerCapabilities?) :
-        KSerializer<NormalizedRpcPath> {
-        override val descriptor: SerialDescriptor =
-            PrimitiveSerialDescriptor(Serializer::class.qualifiedName!!, PrimitiveKind.STRING)
+        @SerialName("live")
+        Live,
 
-        override fun deserialize(decoder: Decoder): NormalizedRpcPath =
-            decoder.decodeString().normalizePath(serverCapabilities())
+        @SerialName("paused")
+        Paused,
 
-        override fun serialize(encoder: Encoder, value: NormalizedRpcPath) = encoder.encodeString(value.value)
+        @SerialName("error")
+        Error
     }
 
-    companion object {
-        val EMPTY = NormalizedRpcPath(value = "", serverOs = null)
+    @Serializable
+    data class Live(
+        @SerialName("snapshot")
+        val snapshot: Snapshot,
+        @SerialName("download_speed")
+        val downloadSpeed: Speed,
+        @SerialName("upload_speed")
+        val uploadSpeed: Speed,
+        @SerialName("time_remaining")
+        val timeRemaining: TimeRemaining?,
+    )
+
+    @Serializable
+    data class Snapshot(
+        @SerialName("fetched_bytes")
+        val fetchedBytes: Long,
+        @SerialName("peer_stats")
+        val peers: Peers,
+    )
+
+    @Serializable
+    data class Peers(
+        @SerialName("live")
+        val live: Int,
+        @SerialName("seen")
+        val seen: Int,
+    )
+
+    @Serializable
+    data class TimeRemaining(@SerialName("duration") val duration: SerializedDuration) {
+        @Serializable
+        data class SerializedDuration(@SerialName("secs") val seconds: Long)
     }
+
+    val status: TorrentStatus
+        get() = when (state) {
+            State.Initializing -> TorrentStatus.Checking
+            State.Live -> if (finished) TorrentStatus.Seeding else TorrentStatus.Downloading
+            State.Paused, State.Error -> TorrentStatus.Paused
+        }
+
+    val eta: Duration? get() = live?.timeRemaining?.duration?.seconds?.seconds
+    val downloadSpeed: TransferRate get() = live?.downloadSpeed.toTransferRate()
+    val uploadSpeed: TransferRate get() = live?.uploadSpeed.toTransferRate()
 }
 
-@JvmInline
-value class NotNormalizedRpcPath(val value: String) {
-    internal class Serializer(private val serverCapabilities: () -> ServerCapabilities?) :
-        KSerializer<NotNormalizedRpcPath> {
-        override val descriptor: SerialDescriptor =
-            PrimitiveSerialDescriptor(Serializer::class.qualifiedName!!, PrimitiveKind.STRING)
+@Serializable
+internal data class Speed(
+    /** This is actually MiB/s */
+    @SerialName("mbps")
+    val mebiBytesPerSecond: Double,
+)
 
-        override fun deserialize(decoder: Decoder): NotNormalizedRpcPath = NotNormalizedRpcPath(decoder.decodeString())
-        override fun serialize(encoder: Encoder, value: NotNormalizedRpcPath) =
-            encoder.encodeString(value.value.normalizePath(serverCapabilities()).value)
-    }
-}
+internal fun Speed?.toTransferRate(): TransferRate =
+    TransferRate.fromBytesPerSecond(((this?.mebiBytesPerSecond ?: 0.0) * 1024 * 1024).toLong())
 
-@Serializable(TorrentStatus.Serializer::class)
-enum class TorrentStatus(override val rpcValue: Int) : RpcEnum {
-    Paused(0),
-    QueuedForChecking(1),
-    Checking(2),
-    QueuedForDownloading(3),
-    Downloading(4),
-    QueuedForSeeding(5),
-    Seeding(6);
-
-    internal object Serializer : RpcEnum.Serializer<TorrentStatus>(TorrentStatus::class)
-}
+internal fun makeMagnetLink(infoHash: String): String = "magnet:?xt=urn:btih:$infoHash"

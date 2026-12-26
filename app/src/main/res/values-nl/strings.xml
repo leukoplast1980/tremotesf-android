@@ -28,7 +28,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="sort">Sorteren</string>
     <string name="progress">Voortgang</string>
     <string name="eta">Resterende tijd</string>
-    <string name="ratio">Verhouding</string>
     <string name="size">Grootte</string>
     <string name="added_date">Datum toegevoegd</string>
 
@@ -45,7 +44,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="torrents_errored">Fouten (%d)</string>
 
     <!-- e.g. "example.com (42)" -->
-    <string name="trackers_spinner_text">%1$s (%2$d)</string>
     <string name="directories_spinner_text">%1$s (%2$d)</string>
 
     <plurals name="torrents_selected">
@@ -58,20 +56,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">%d bestanden geselecteerd</item>
     </plurals>
 
-    <plurals name="trackers_selected">
-        <item quantity="one">%d tracker geselecteerd</item>
-        <item quantity="other">%d trackers geselecteerd</item>
-    </plurals>
-
-    <plurals name="peers_plural">
-        <item quantity="one">%d peer</item>
-        <item quantity="other">%d peers</item>
-    </plurals>
-
-    <string name="next_update">Volgende update over %s</string>
-    <string name="edit_tracker">Tracker bewerken</string>
-
-    <string name="tracker_announce_url">Tracker-aankondigings-URL</string>
     <string name="torrent_finished">Torrent voltooid</string>
     <string name="torrent_added">Torrent toegevoegd</string>
 
@@ -79,7 +63,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="details">Details</string>
     <string name="files">Bestanden</string>
-    <string name="trackers">Trackers</string>
     <string name="directories">Mappen</string>
     <string name="peers">Peers</string>
     <string name="limits">Limieten</string>
@@ -92,16 +75,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="uploaded">Geüpload</string>
     <string name="download_speed">Downloadsnelheid</string>
     <string name="upload_speed">Uploadsnelheid</string>
-    <string name="seeders">Seeders</string>
-    <string name="leechers">Leechers</string>
-    <string name="last_activity">Laatste activiteit</string>
 
     <string name="total_size">Totale grootte</string>
     <string name="location">Locatie</string>
     <string name="hash">Hash</string>
-    <string name="created_by">Aangemaakt door</string>
-    <string name="created_on">Aangemaakt op</string>
-    <string name="comment">Commentaar</string>
     <string name="parent_directory_list_item_label">..</string>
 
     <string name="progress_string">%s%%</string>
@@ -111,40 +88,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <!-- e.g. "100 MiB of 200 MiB (50%)" -->
     <string name="completed_string">%1$s van %2$s (%3$s%%)</string>
 
-    <string name="priority">Prioriteit</string>
-    <string name="high_priority">Hoog</string>
-    <string name="normal_priority">Normaal</string>
-    <string name="low_pririty">Laag</string>
-    <string name="mixed_priority">Gemengd</string>
-
     <string name="download_verb">Downloaden</string>
     <string name="not_download">Niet downloaden</string>
 
     <string name="no_files">Geen bestanden</string>
 
-    <string name="tracker_inactive">Niet-actief</string>
-    <string name="tracker_updating">Bijwerken</string>
-    <string name="tracker_error">Fout: %s</string>
-
     <string name="loading">Laden\u2026</string>
     <string name="no_peers">Geen peers</string>
 
-    <string name="speed">Snelheid</string>
-    <string name="honor_global_limits">Algemene limieten aanhouden</string>
     <string name="download_noun">Download</string>
     <string name="upload_noun">Upload</string>
-
-    <string name="seeding">Seeden</string>
-
-    <string name="ratio_limit">Verhoudingslimiet</string>
-    <string name="ratio_limit_global">Algemene instellingen gebruiken</string>
-    <string name="ratio_limit_unlimited">Seeden ongeacht verhouding</string>
-
-    <string name="idle_seeding">Niet-actief seeden</string>
-    <string name="idle_seeding_global">Algemene instellingen gebruiken</string>
-    <string name="idle_seeding_unlimited">Seeden ongeacht activiteit</string>
-
-    <string name="maximum_peers">Maximaal aantal peers</string>
 
     <string name="settings">Instellingen</string>
     <string name="notifications">Meldingen</string>
@@ -196,51 +149,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="download_directory">Downloadmap</string>
 
-    <string name="server_settings_downloading">Downloaden</string>
-    <string name="server_settings_seeding">Seeding</string>
-    <string name="server_settings_queue">Wachtrij</string>
     <string name="server_settings_speed">Snelheid</string>
-    <string name="server_settings_network">Netwerk</string>
 
     <string name="start_added_torrents">Toegevoegde torrents starten</string>
-    <string name="rename_incomplete_files">\".part\" toevoegen aan naam van onvolledige bestanden</string>
-    <string name="incomplete_files_directory">Map voor onvolledige bestanden</string>
-    <string name="stop_seeding_at_ratio">Seeden stoppen bij verhouding</string>
-    <string name="stop_seeding_if_idle_for">Seeden stoppen indien niet-actief voor</string>
-    <string name="maximum_active_downloads">Maximaal aantal actieve downloads</string>
-    <string name="maximum_active_uploads">Maximaal aantal actieve uploads</string>
-    <string name="ignore_queue">Wachtrijpositie negeren indien niet-actief voor</string>
-    <string name="alternative_limits">Alternatieve limieten</string>
-    <string name="enable">Inschakelen</string>
     <string name="text_field_suffix_kbps">kB/s</string>
-    <string name="scheduled">Gepland</string>
-    <string name="from">Van</string>
-    <string name="to">Tot</string>
-    <string name="every_day">Elke dag</string>
-    <string name="weekdays">Weekdagen</string>
-    <string name="weekends">Week-ends</string>
-    <string name="connection">Verbinding</string>
-    <string name="peer_port">Peerpoort</string>
-    <string name="random_port">Willekeurige poort bij opstarten van Transmission</string>
-    <string name="port_forwarding">Poort-doorsturen inschakelen</string>
-    <string name="encryption">Versleuteling</string>
-    <string name="encryption_mode_allowed">Toestaan</string>
-    <string name="encryption_mode_preferred">Verkiezen</string>
-    <string name="encryption_mode_required">Vereisen</string>
-    <string name="enable_utp">uTP inschakelen</string>
-    <string name="enable_pex">PEX inschakelen</string>
-    <string name="enable_dht">DHT inschakelen</string>
-    <string name="enable_lpd">LPD inschakelen</string>
-    <string name="peer_limits">Peerlimieten</string>
-    <string name="maximum_peers_per_torrent">Maximaal aantal peers per torrent</string>
-    <string name="maximum_peers_globally">Algemeen maximaal aantal peers</string>
 
     <string name="start_downloading_after_adding">Downloaden starten na toevoegen</string>
 
     <string name="add_torrent_link">Torrentverwijzing toevoegen</string>
 
     <string name="current_session">Huidige sessie</string>
-    <string name="total">Totaal</string>
     <string name="duration">Looptijd</string>
     <string name="close">Sluiten</string>
     <string name="server_stats">Serverstatistieken</string>
@@ -257,11 +175,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <!-- e.g. "21 s" -->
     <string name="duration_seconds">%ds</string>
 
-    <plurals name="started_times">
-        <item quantity="one">%d keer gestart</item>
-        <item quantity="other">%d keer gestart</item>
-    </plurals>
-
     <string name="start">Starten</string>
     <string name="pause">Pauzeren</string>
 
@@ -270,8 +183,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">Weet je zeker dat je de %d geselecteerde torrents wil verwijderen?</item>
     </plurals>
     <string name="delete_files">Bestanden ook verwijderen van harde schijf</string>
-    <string name="check_local_data">Lokale gegevens controleren</string>
-    <string name="reannounce">Heraankondiging</string>
     <!-- e.g. "100 MiB, uploaded 200 MiB" -->
     <string name="uploaded_string">%1$s, %2$s geüpload</string>
 
@@ -286,12 +197,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">Seeden naar %d peers</item>
     </plurals>
     <string name="torrent_seeding_stalled">Seeden</string>
-    <string name="torrent_queued">In wachtrij</string>
-    <string name="torrent_queued_for_checking">In wachtrij voor controle</string>
-    <plurals name="remove_trackers_message">
-        <item quantity="one">Weet je zeker dat je %d geselecteerde tracker wil verwijderen?</item>
-        <item quantity="other">Weet je zeker dat je de %d geselecteerde trackers wil verwijderen?</item>
-    </plurals>
 
     <string-array name="size_units">
         <item>%s B</item>
@@ -319,13 +224,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="remove_torrent_message">Weet je zeker dat je deze torrent wil verwijderen?</string>
 
-    <string name="set_location">Locatie instellen</string>
-    <string name="move_files">Bestanden verplaatsen uit huidige map</string>
-
-    <string name="rename">Hernoemen</string>
-
-    <string name="file_name">Bestandsnaam</string>
-
     <string name="about">Over</string>
     <string name="authors">Auteurs</string>
     <string name="translators">Vertalers</string>
@@ -344,11 +242,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="torrents">Torrents</string>
 
     <string name="prefs_delete_files_title">Bestanden op harde schijf verwijderen bij verwijderen van torrent</string>
-    <string name="alternative_speed_limits">Alternatieve snelheidslimieten</string>
-
-
-    <string name="free_space">Vrije ruimte: %s</string>
-    <string name="free_space_error">Fout bij ophalen van vrije ruimte</string>
 
     <string name="notify_on_finished">Voltooide torrents melden</string>
     <string name="notify_on_added">Toegevoegde torrents melden</string>
@@ -370,7 +263,5 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item>12 uur</item>
         <item>24 uur</item>
     </string-array>
-
-    <string name="date_time_with_relative">%1$s (%2$s)</string>
 
     </resources>

@@ -109,9 +109,9 @@ data class Server(
         private const val MINIMUM_PORT = 0
         private const val MAXIMUM_PORT = 65535
         val portRange get() = MINIMUM_PORT..MAXIMUM_PORT
-        const val DEFAULT_PORT = 9091
+        const val DEFAULT_PORT = 3030
 
-        const val DEFAULT_API_PATH = "/transmission/rpc"
+        const val DEFAULT_API_PATH = "/"
 
         private val MINIMUM_UPDATE_INTERVAL = 1.seconds
         private val MAXIMUM_UPDATE_INTERVAL = 1.hours

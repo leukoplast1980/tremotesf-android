@@ -31,9 +31,9 @@ android {
     namespace = "org.equeim.tremotesf"
 
     defaultConfig {
-        applicationId = "org.equeim.tremotesf"
-        versionCode = 4063
-        versionName = "2.13.1"
+        applicationId = "io.github.leukoplast1980.rqbitremote"
+        versionCode = 1
+        versionName = "0.1.0"
     }
 
     if (keystoreProperties != null) {

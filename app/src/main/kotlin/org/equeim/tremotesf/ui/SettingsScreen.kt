@@ -214,23 +214,6 @@ private fun SettingsScreen(navigateUp: () -> Unit, properties: SettingsScreenVie
                 horizontalContentPadding = horizontalPadding
             )
 
-            TremotesfSwitchWithText(
-                checked = properties.askForMergingTrackersWhenAddingExistingTorrent.value,
-                onCheckedChange = properties.askForMergingTrackersWhenAddingExistingTorrent::set,
-                text = R.string.prefs_ask_for_merging_trackers_when_adding_existing_torrent_title,
-                modifier = Modifier.fillMaxWidth(),
-                horizontalContentPadding = horizontalPadding
-            )
-
-            TremotesfSwitchWithText(
-                checked = properties.mergeTrackersWhenAddingExistingTorrent.value,
-                onCheckedChange = properties.mergeTrackersWhenAddingExistingTorrent::set,
-                text = R.string.prefs_merge_trackers_when_adding_existing_torrent_title,
-                enabled = !properties.askForMergingTrackersWhenAddingExistingTorrent.value,
-                modifier = Modifier.fillMaxWidth(),
-                horizontalContentPadding = horizontalPadding
-            )
-
             TremotesfSectionHeader(
                 text = R.string.notifications,
                 modifier = Modifier
@@ -412,8 +395,6 @@ class SettingsScreenViewModel : ViewModel() {
         deleteFiles = SettingsProperty(Settings.deleteFiles),
         fillTorrentLinkFromClipboard = SettingsProperty(Settings.fillTorrentLinkFromClipboard),
         rememberAddTorrentParameters = SettingsProperty(Settings.rememberAddTorrentParameters),
-        askForMergingTrackersWhenAddingExistingTorrent = SettingsProperty(Settings.askForMergingTrackersWhenAddingExistingTorrent),
-        mergeTrackersWhenAddingExistingTorrent = SettingsProperty(Settings.mergeTrackersWhenAddingExistingTorrent),
         notifyOnFinished = SettingsProperty(Settings.notifyOnFinished),
         notifyOnAdded = SettingsProperty(Settings.notifyOnAdded),
         backgroundUpdateInterval = SettingsProperty(Settings.backgroundUpdateInterval),
@@ -432,8 +413,6 @@ class SettingsScreenViewModel : ViewModel() {
         val deleteFiles: SettingsProperty<Boolean>,
         val fillTorrentLinkFromClipboard: SettingsProperty<Boolean>,
         val rememberAddTorrentParameters: SettingsProperty<Boolean>,
-        val askForMergingTrackersWhenAddingExistingTorrent: SettingsProperty<Boolean>,
-        val mergeTrackersWhenAddingExistingTorrent: SettingsProperty<Boolean>,
         val notifyOnFinished: SettingsProperty<Boolean>,
         val notifyOnAdded: SettingsProperty<Boolean>,
         val backgroundUpdateInterval: SettingsProperty<BackgroundUpdateInterval>,
@@ -484,8 +463,6 @@ private fun SettingsScreenPreview() = ScreenPreview {
             deleteFiles = SettingsProperty(true),
             fillTorrentLinkFromClipboard = SettingsProperty(false),
             rememberAddTorrentParameters = SettingsProperty(true),
-            askForMergingTrackersWhenAddingExistingTorrent = SettingsProperty(false),
-            mergeTrackersWhenAddingExistingTorrent = SettingsProperty(true),
             notifyOnFinished = SettingsProperty(false),
             notifyOnAdded = SettingsProperty(true),
             backgroundUpdateInterval = SettingsProperty(BackgroundUpdateInterval.FifteenMinutes),

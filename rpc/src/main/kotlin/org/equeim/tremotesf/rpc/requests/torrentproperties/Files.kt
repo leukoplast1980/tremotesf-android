@@ -4,68 +4,61 @@
 
 package org.equeim.tremotesf.rpc.requests.torrentproperties
 
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.equeim.tremotesf.rpc.RpcClient
 import org.equeim.tremotesf.rpc.RpcRequestError
 import org.equeim.tremotesf.rpc.requests.FileSize
-import org.equeim.tremotesf.rpc.requests.RpcEnum
-import org.equeim.tremotesf.rpc.requests.RpcMethod
-import org.equeim.tremotesf.rpc.requests.SingleTorrentRequestArguments
-import org.equeim.tremotesf.rpc.requests.SingleTorrentResponseArguments
-import org.equeim.tremotesf.rpc.requests.getSingleTorrent
+import org.equeim.tremotesf.rpc.requests.JSON_MEDIA_TYPE
 
 /**
  * @throws RpcRequestError
  */
-suspend fun RpcClient.getTorrentFiles(hashString: String): TorrentFiles =
-    performRequest<SingleTorrentResponseArguments<TorrentFiles>, _>(
-        RpcMethod.TorrentGet,
-        SingleTorrentRequestArguments(hashString, listOf("files", "fileStats")),
-        "getTorrentFiles"
-    ).getSingleTorrent()
+suspend fun RpcClient.getTorrentFiles(hashString: String): TorrentFiles {
+    val details = getRawTorrentDetails(hashString)
+    val stats = getTorrentStats(hashString)
+    val rootDirectory = if (details.files.size > 1) listOf(details.name ?: details.infoHash) else emptyList()
+    return TorrentFiles(details.files.mapIndexed { index, file ->
+        TorrentFiles.File(
+            pathSegments = rootDirectory + file.pathSegments,
+            size = file.size,
+            // This list is empty when torrent is being checked
+            completedSize = FileSize.fromBytes(stats.fileProgress.getOrElse(index) { 0 }),
+            wanted = file.wanted
+        )
+    })
+}
 
-@Serializable
-data class TorrentFiles(
-    @SerialName("files")
-    val files: List<File>,
-    @SerialName("fileStats")
-    val fileStats: List<FileStats>,
-) {
-    init {
-        if (files.size != fileStats.size) {
-            throw SerializationException("'files' and 'fileStats' arrays must have the same size")
-        }
-    }
-
-    @Serializable
+data class TorrentFiles(val files: List<File>) {
     data class File(
-        @SerialName("name")
-        val path: String,
-        @SerialName("length")
+        val pathSegments: List<String>,
         val size: FileSize,
-    ) {
-        val pathSegments: Sequence<String>
-            get() = path.splitToSequence('/').filter { it.isNotEmpty() }
-    }
-
-    @Serializable
-    data class FileStats(
-        @SerialName("bytesCompleted")
         val completedSize: FileSize,
-        @SerialName("wanted")
         val wanted: Boolean,
-        @SerialName("priority")
-        val priority: FilePriority,
     )
+}
 
-    @Serializable(FilePriority.Serializer::class)
-    enum class FilePriority(override val rpcValue: Int) : RpcEnum {
-        Low(-1),
-        Normal(0),
-        High(1);
-
-        internal object Serializer : RpcEnum.Serializer<FilePriority>(FilePriority::class)
+/**
+ * @throws RpcRequestError
+ */
+suspend fun RpcClient.setTorrentFilesWanted(hashString: String, fileIndices: List<Int>, wanted: Boolean) {
+    wantedFilesMutex.withLock {
+        val wantedFiles = getRawTorrentDetails(hashString).files.indices(TorrentFile::wanted).toMutableSet()
+        if (wanted) wantedFiles.addAll(fileIndices) else wantedFiles.removeAll(fileIndices.toSet())
+        performRequest<Unit>(
+            "torrents/$hashString/update_only_files",
+            body = Json.encodeToString(UpdateOnlyFilesRequest(wantedFiles.sorted())).toRequestBody(JSON_MEDIA_TYPE)
+        )
     }
 }
+
+private inline fun <T> List<T>.indices(predicate: (T) -> Boolean): List<Int> = indices.filter { predicate(this[it]) }
+
+@Serializable
+private data class UpdateOnlyFilesRequest(
+    @SerialName("only_files")
+    val wantedFiles: List<Int>,
+)

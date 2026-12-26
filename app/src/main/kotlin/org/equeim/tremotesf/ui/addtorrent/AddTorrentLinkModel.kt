@@ -7,7 +7,6 @@ package org.equeim.tremotesf.ui.addtorrent
 import android.app.Application
 import android.content.ClipboardManager
 import android.net.Uri
-import android.os.Parcelable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
@@ -23,14 +22,12 @@ import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.parcelize.Parcelize
 import org.equeim.tremotesf.BuildConfig
 import org.equeim.tremotesf.R
 import org.equeim.tremotesf.rpc.GlobalRpcClient
 import org.equeim.tremotesf.rpc.RpcRequestError
 import org.equeim.tremotesf.rpc.requests.addTorrentLink
 import org.equeim.tremotesf.rpc.requests.checkIfTorrentsExist
-import org.equeim.tremotesf.rpc.requests.torrentproperties.addTorrentTrackers
 import org.equeim.tremotesf.torrentfile.MagnetLink
 import org.equeim.tremotesf.torrentfile.parseMagnetLink
 import org.equeim.tremotesf.ui.Settings
@@ -50,17 +47,7 @@ class AddTorrentLinkModel(
     private val _addTorrentState by savedStateHandle.saveable<MutableState<AddTorrentState?>> { mutableStateOf(null) }
     val addTorrentState: State<AddTorrentState?> by ::_addTorrentState
 
-    val showMergingTrackersMessage: MutableState<MergingTrackersMessage?> = mutableStateOf(null)
-
-    @Parcelize
-    private class AskingForMergingTrackersInternalState(
-        val magnetLinks: Set<MagnetLink>,
-        val askedAfterCheckingInitialState: Boolean
-    ) : Parcelable
-
-    private var askingMergingTrackersState: AskingForMergingTrackersInternalState? by savedStateHandle.saveable {
-        mutableStateOf(null)
-    }
+    val showExistingTorrentsMessage: MutableState<ExistingTorrentsMessage?> = mutableStateOf(null)
 
     private var checkingIfTorrentsExistForInitialLinks: Boolean by savedStateHandle.saveable { mutableStateOf(false) }
     private val checkingIfTorrentsExistForInitialLinksJob = AtomicReference<Job>(null)
@@ -73,12 +60,12 @@ class AddTorrentLinkModel(
         }
     }
 
-    override suspend fun setInitialState(initialRpcInputs: InitialRpcInputs) {
+    override suspend fun setInitialState(torrentsDownloadDirectories: Set<String>) {
         if (!alreadySetInitialState) {
             torrentLinksText.value = getInitialTorrentLinks().joinToString("\n")
             checkIfTorrentsExistForInitialLinks()
         }
-        super.setInitialState(initialRpcInputs)
+        super.setInitialState(torrentsDownloadDirectories)
     }
 
     private suspend fun getInitialTorrentLinks(): List<Uri> {
@@ -122,36 +109,19 @@ class AddTorrentLinkModel(
             saveAddTorrentParameters()
 
             checkingIfTorrentsExistForInitialLinksJob.get()?.cancel()
-            showMergingTrackersMessage.value = null
+            showExistingTorrentsMessage.value = null
 
             _addTorrentState.value = AddTorrentState.CheckingIfTorrentExists
-            var links = extractTorrentLinksFromText()
+            val links = extractTorrentLinksFromText()
             val existingTorrents = getExistingTorrents(links.parseMagnetLinks())
-            var mergingTrackersMessage: MergingTrackersMessage? = null
-            if (existingTorrents.isNotEmpty()) {
-                val magnetLinks = existingTorrents.keys
-                val torrentNames = existingTorrents.values.toList()
-                if (Settings.askForMergingTrackersWhenAddingExistingTorrent.get()) {
-                    askForMergingTrackers(
-                        magnetLinks = magnetLinks,
-                        torrentNames = torrentNames,
-                        askedAfterCheckingInitialState = false
-                    )
-                    return@launch
-                }
-                links = links - magnetLinks.links()
-                val mergeTrackers = Settings.mergeTrackersWhenAddingExistingTorrent.get()
-                mergingTrackersMessage =
-                    MergingTrackersMessage(merging = mergeTrackers, torrentNames = torrentNames)
-                if (mergeTrackers) {
-                    Timber.d("Merging trackers")
-                    mergeTrackers(magnetLinks)
+            addTorrentLinks(links - existingTorrents.keys.links())
+            _addTorrentState.value = AddTorrentState.Finished(
+                if (existingTorrents.isNotEmpty()) {
+                    ExistingTorrentsMessage(existingTorrents.values.toList())
                 } else {
-                    Timber.d("Not merging trackers")
+                    null
                 }
-            }
-            addTorrentLinks(links)
-            _addTorrentState.value = AddTorrentState.Finished(mergingTrackersMessage)
+            )
         }
     }
 
@@ -161,18 +131,8 @@ class AddTorrentLinkModel(
                 addTorrentLink(
                     url = link,
                     downloadDirectory = downloadDirectory.value,
-                    bandwidthPriority = priority.value,
-                    start = startAddedTorrents.value,
-                    labels = enabledLabels
+                    start = startAddedTorrents.value
                 )
-            }
-        }
-    }
-
-    private fun mergeTrackers(magnetLinks: Set<MagnetLink>) {
-        for (magnetLink in magnetLinks) {
-            GlobalRpcClient.performBackgroundRpcRequest(R.string.merging_trackers_error) {
-                addTorrentTrackers(magnetLink.infoHashV1, magnetLink.trackers)
             }
         }
     }
@@ -187,21 +147,15 @@ class AddTorrentLinkModel(
             if (existingTorrents.isEmpty()) {
                 return@launch
             }
-            val magnetLinks = existingTorrents.keys
-            val torrentNames = existingTorrents.values.toList()
-            if (Settings.askForMergingTrackersWhenAddingExistingTorrent.get()) {
-                askForMergingTrackers(
-                    magnetLinks = magnetLinks,
-                    torrentNames = torrentNames,
-                    askedAfterCheckingInitialState = true
-                )
-                return@launch
+            val message = ExistingTorrentsMessage(existingTorrents.values.toList())
+            val newText = removeTorrentLinksForExistingTorrents(existingTorrents.keys)
+            if (newText.isBlank()) {
+                _addTorrentState.value = AddTorrentState.Finished(message)
+            } else {
+                _addTorrentState.value = null
+                torrentLinksText.value = newText
+                showExistingTorrentsMessage.value = message
             }
-            completeCheckingIfTorrentsExistForInitialLinks(
-                magnetLinks = magnetLinks,
-                torrentNames = torrentNames,
-                mergeTrackers = Settings.mergeTrackersWhenAddingExistingTorrent.get()
-            )
         }.also { job ->
             if (job.isActive) {
                 checkingIfTorrentsExistForInitialLinksJob.set(job)
@@ -211,25 +165,6 @@ class AddTorrentLinkModel(
                     checkingIfTorrentsExistForInitialLinks = false
                 }
             }
-        }
-    }
-
-    private fun completeCheckingIfTorrentsExistForInitialLinks(magnetLinks: Set<MagnetLink>, torrentNames: List<String>, mergeTrackers: Boolean) {
-        val mergingTrackersMessage =
-            MergingTrackersMessage(merging = mergeTrackers, torrentNames = torrentNames)
-        if (mergeTrackers) {
-            Timber.d("Merging trackers")
-            mergeTrackers(magnetLinks)
-        } else {
-            Timber.d("Not merging trackers")
-        }
-        val newText = removeTorrentLinksForExistingTorrents(magnetLinks)
-        if (newText.isBlank()) {
-            _addTorrentState.value = AddTorrentState.Finished(mergingTrackersMessage)
-        } else {
-            _addTorrentState.value = null
-            torrentLinksText.value = newText
-            showMergingTrackersMessage.value = mergingTrackersMessage
         }
     }
 
@@ -250,60 +185,6 @@ class AddTorrentLinkModel(
             }
         }
         return magnetLinksToNames
-    }
-
-    private fun askForMergingTrackers(
-        magnetLinks: Set<MagnetLink>,
-        torrentNames: List<String>,
-        askedAfterCheckingInitialState: Boolean
-    ) {
-        Timber.d("Ask for merging trackers")
-        _addTorrentState.value = AddTorrentState.AskForMergingTrackers(torrentNames)
-        askingMergingTrackersState = AskingForMergingTrackersInternalState(
-            magnetLinks = magnetLinks,
-            askedAfterCheckingInitialState = askedAfterCheckingInitialState
-        )
-    }
-
-    override fun onMergeTrackersDialogResult(result: MergeTrackersDialogResult) {
-        Timber.d("onMergeTrackersDialogResult() called with: result = $result")
-        super.onMergeTrackersDialogResult(result)
-        val state = _addTorrentState.value
-        if (state !is AddTorrentState.AskForMergingTrackers) {
-            Timber.e("onMergeTrackersDialogResult: addTorrentState is not AskForMergingTrackers")
-            return
-        }
-        val internalState = askingMergingTrackersState
-        if (internalState == null) {
-            Timber.e("onMergeTrackersDialogResult: askingMergingTrackersState is null")
-            return
-        }
-        askingMergingTrackersState = null
-        if (result !is MergeTrackersDialogResult.ButtonClicked) {
-            _addTorrentState.value = null
-            return
-        }
-        if (internalState.askedAfterCheckingInitialState) {
-            completeCheckingIfTorrentsExistForInitialLinks(
-                magnetLinks = internalState.magnetLinks,
-                torrentNames = state.torrentNames,
-                mergeTrackers = result.merge
-            )
-        } else {
-            if (result.merge) {
-                Timber.d("Merging trackers")
-                mergeTrackers(internalState.magnetLinks)
-            } else {
-                Timber.d("Not merging trackers")
-            }
-            addTorrentLinks(extractTorrentLinksFromText() - internalState.magnetLinks.links())
-            _addTorrentState.value = AddTorrentState.Finished(
-                MergingTrackersMessage(
-                    merging = result.merge,
-                    torrentNames = state.torrentNames
-                )
-            )
-        }
     }
 
     fun shouldStartDragAndDrop(event: DragAndDropEvent): Boolean {

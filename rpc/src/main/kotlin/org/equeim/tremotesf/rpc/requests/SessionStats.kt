@@ -10,39 +10,47 @@ import kotlinx.serialization.Serializable
 import org.equeim.tremotesf.rpc.RpcClient
 import org.equeim.tremotesf.rpc.RpcRequestError
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * @return Session stats
  * @throws RpcRequestError
  */
-suspend fun RpcClient.getSessionStats(): SessionStatsResponseArguments =
-    performRequest<SessionStatsResponseArguments>(SESSION_STATS_REQUEST).arguments
-
-private val SESSION_STATS_REQUEST = createStaticRpcRequestBody(RpcMethod.SessionStats)
+suspend fun RpcClient.getSessionStats(): SessionStats = performRequest<SessionStatsResponse>("stats").body.run {
+    SessionStats(
+        downloadSpeed = downloadSpeed.toTransferRate(),
+        uploadSpeed = uploadSpeed.toTransferRate(),
+        downloaded = counters.fetchedBytes,
+        uploaded = counters.uploadedBytes,
+        active = uptimeSeconds.seconds
+    )
+}
 
 @Immutable
-@Serializable
-data class SessionStatsResponseArguments(
-    @SerialName("downloadSpeed")
+data class SessionStats(
     val downloadSpeed: TransferRate,
-    @SerialName("uploadSpeed")
     val uploadSpeed: TransferRate,
-    @SerialName("current-stats")
-    val currentSession: Stats,
-    @SerialName("cumulative-stats")
-    val total: Stats,
+    val downloaded: FileSize,
+    val uploaded: FileSize,
+    val active: Duration,
+)
+
+@Serializable
+private data class SessionStatsResponse(
+    @SerialName("download_speed")
+    val downloadSpeed: Speed,
+    @SerialName("upload_speed")
+    val uploadSpeed: Speed,
+    @SerialName("counters")
+    val counters: Counters,
+    @SerialName("uptime_seconds")
+    val uptimeSeconds: Long,
 ) {
-    @Immutable
     @Serializable
-    data class Stats(
-        @SerialName("downloadedBytes")
-        val downloaded: FileSize,
-        @SerialName("uploadedBytes")
-        val uploaded: FileSize,
-        @SerialName("sessionCount")
-        val sessionCount: Int,
-        @Serializable(SecondsToDurationSerializer::class)
-        @SerialName("secondsActive")
-        val active: Duration,
+    data class Counters(
+        @SerialName("fetched_bytes")
+        val fetchedBytes: FileSize,
+        @SerialName("uploaded_bytes")
+        val uploadedBytes: FileSize,
     )
 }

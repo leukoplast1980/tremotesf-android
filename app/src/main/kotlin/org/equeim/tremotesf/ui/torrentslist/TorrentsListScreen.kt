@@ -68,22 +68,20 @@ import org.equeim.tremotesf.rpc.requests.Torrent
 import org.equeim.tremotesf.ui.AboutDestination
 import org.equeim.tremotesf.ui.Destination
 import org.equeim.tremotesf.ui.Dimens
-import org.equeim.tremotesf.ui.LabelsEditDialogDestination
 import org.equeim.tremotesf.ui.NavController
 import org.equeim.tremotesf.ui.SettingsDestination
 import org.equeim.tremotesf.ui.ShowRpcErrorsSnackbar
-import org.equeim.tremotesf.ui.TorrentsSetLocationDialogDestination
 import org.equeim.tremotesf.ui.addtorrent.AddTorrentFileDestination
 import org.equeim.tremotesf.ui.addtorrent.AddTorrentLinkDestination
-import org.equeim.tremotesf.ui.addtorrent.MergingTrackersMessage
-import org.equeim.tremotesf.ui.addtorrent.ShowMergingTrackersMessage
+import org.equeim.tremotesf.ui.addtorrent.ExistingTorrentsMessage
+import org.equeim.tremotesf.ui.addtorrent.ShowExistingTorrentsMessage
 import org.equeim.tremotesf.ui.components.TremotesfIconButtonWithTooltipAndMenu
 import org.equeim.tremotesf.ui.components.TremotesfRuntimePermissionHelper
 import org.equeim.tremotesf.ui.components.TremotesfScreenContentWithPlaceholder
 import org.equeim.tremotesf.ui.components.rememberTremotesfRuntimePermissionHelperState
 import org.equeim.tremotesf.ui.connectionsettings.ConnectionSettingsDestination
 import org.equeim.tremotesf.ui.connectionsettings.ServerEditDestination
-import org.equeim.tremotesf.ui.serversettings.ServerSettingsDestination
+import org.equeim.tremotesf.ui.serversettings.ServerSettingsSpeedDestination
 import org.equeim.tremotesf.ui.torrentproperties.TorrentPropertiesDestination
 import org.equeim.tremotesf.ui.torrentslist.TorrentsListScreenViewModel.FloatingActionButtonState
 import org.equeim.tremotesf.ui.utils.Utils
@@ -104,12 +102,8 @@ data object TorrentsListDestination : Destination {
             currentServer = model.currentServer.collectAsStateWithLifecycle(),
             setCurrentServer = GlobalServers::setCurrentServer,
             servers = model.servers.collectAsStateWithLifecycle(),
-            alternativeSpeedLimitsEnabled = model.alternativeSpeedLimitsEnabled,
-            setAlternativeSpeedLimitsEnabled = model::setAlternativeSpeedLimitsEnabled,
 
-            labelsEnabled = model.labelsEnabled.collectAsStateWithLifecycle(),
-
-            showTransmissionSettingsButton = model.showTransmissionSettingsButton.collectAsStateWithLifecycle(),
+            showServerMenuButton = model.showServerMenuButton.collectAsStateWithLifecycle(),
             showFiltersAndSearchButtons = model.showFiltersAndSearchButtons.collectAsStateWithLifecycle(),
             sortAndFilterSettings = model.sortAndFilterSettings.collectAsStateWithLifecycle(),
             floatingActionButtonState = model.floatingActionButtonState.collectAsStateWithLifecycle(),
@@ -124,18 +118,8 @@ data object TorrentsListDestination : Destination {
             },
             navigateToTorrentPropertiesScreen = { navController.navigateTo(TorrentPropertiesDestination(it)) },
             navigateToConnectionSettingsScreen = { navController.navigateTo(ConnectionSettingsDestination) },
-            navigateToServerSettingsScreen = { navController.navigateTo(ServerSettingsDestination) },
+            navigateToServerSettingsScreen = { navController.navigateTo(ServerSettingsSpeedDestination) },
             navigateToServerStatsDialog = { navController.navigateTo(ServerStatsDialogDestination) },
-            navigateToSetLocationDialog = { torrentHashStrings, location ->
-                navController.navigateTo(
-                    TorrentsSetLocationDialogDestination(torrentHashStrings, location)
-                )
-            },
-            navigateToLabelsEditDialog = { torrentHashStrings, enabledLabels ->
-                navController.navigateTo(
-                    LabelsEditDialogDestination(torrentHashStrings, enabledLabels)
-                )
-            },
 
             torrents = model.torrents.collectAsStateWithLifecycle(),
             allTorrents = model.allTorrents.collectAsStateWithLifecycle(),
@@ -150,7 +134,7 @@ data object TorrentsListDestination : Destination {
             onShownNotificationPermissionRequest = model::onShownNotificationPermissionRequest,
 
             backgroundRpcRequestsErrors = GlobalRpcClient.backgroundRpcRequestsErrors,
-            showMergingTrackersMessage = model.showMergingTrackersMessage
+            showExistingTorrentsMessage = model.showExistingTorrentsMessage
         )
     }
 }
@@ -166,13 +150,9 @@ private fun TorrentsListScreen(
     currentServer: State<String?>,
     setCurrentServer: (String) -> Unit,
     servers: State<List<String>>,
-    alternativeSpeedLimitsEnabled: StateFlow<RpcRequestState<Boolean>>,
-    setAlternativeSpeedLimitsEnabled: (Boolean) -> Unit,
-
-    labelsEnabled: State<Boolean>,
 
     sortAndFilterSettings: State<TorrentsListScreenViewModel.SortAndFilterSettings?>,
-    showTransmissionSettingsButton: State<Boolean>,
+    showServerMenuButton: State<Boolean>,
     showFiltersAndSearchButtons: State<Boolean>,
     floatingActionButtonState: State<FloatingActionButtonState>,
 
@@ -186,8 +166,6 @@ private fun TorrentsListScreen(
     navigateToConnectionSettingsScreen: () -> Unit,
     navigateToServerSettingsScreen: () -> Unit,
     navigateToServerStatsDialog: () -> Unit,
-    navigateToSetLocationDialog: (torrentHashStrings: List<String>, location: String) -> Unit,
-    navigateToLabelsEditDialog: (torrentHashStrings: List<String>, enabledLabels: List<String>) -> Unit,
 
     torrents: State<RpcRequestState<List<Torrent>>>,
     allTorrents: State<RpcRequestState<List<Torrent>>>,
@@ -202,7 +180,7 @@ private fun TorrentsListScreen(
     onShownNotificationPermissionRequest: () -> Unit,
 
     backgroundRpcRequestsErrors: ReceiveChannel<GlobalRpcClient.BackgroundRpcRequestError>,
-    showMergingTrackersMessage: MutableState<MergingTrackersMessage?>
+    showExistingTorrentsMessage: MutableState<ExistingTorrentsMessage?>
 ) {
     val topAppBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val bottomAppBarScrollBehaviour = bottomBarScrollBehavior()
@@ -290,12 +268,9 @@ private fun TorrentsListScreen(
                 currentServer = currentServer,
                 setCurrentServer = setCurrentServer,
                 servers = servers,
-                alternativeSpeedLimitsEnabled = alternativeSpeedLimitsEnabled,
-                setAlternativeSpeedLimitsEnabled = setAlternativeSpeedLimitsEnabled,
 
                 sortAndFilterSettings = sortAndFilterSettings,
-                labelsEnabled = labelsEnabled,
-                showTransmissionSettingsButton = showTransmissionSettingsButton,
+                showServerMenuButton = showServerMenuButton,
                 showFiltersAndSearchButtons = showFiltersAndSearchButtons,
                 floatingActionButtonState = floatingActionButtonState,
 
@@ -353,12 +328,9 @@ private fun TorrentsListScreen(
                         compactView = compactView.value,
                         multilineName = multilineName.value,
                         toolbarClicked = toolbarClicked,
-                        labelsEnabled = labelsEnabled,
                         sortAndFilterSettings = sortAndFilterSettings,
                         torrentsOperations = torrentsOperations,
-                        navigateToTorrentPropertiesScreen = navigateToTorrentPropertiesScreen,
-                        navigateToSetLocationDialog = navigateToSetLocationDialog,
-                        navigateToLabelsEditDialog = navigateToLabelsEditDialog
+                        navigateToTorrentPropertiesScreen = navigateToTorrentPropertiesScreen
                     )
                 }
             )
@@ -374,7 +346,7 @@ private fun TorrentsListScreen(
 
     ShowRpcErrorsSnackbar(snackbarHostState, backgroundRpcRequestsErrors)
 
-    ShowMergingTrackersMessage(showMergingTrackersMessage, snackbarHostState)
+    ShowExistingTorrentsMessage(showExistingTorrentsMessage, snackbarHostState)
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         ShowNotificationPermissionSnackbar(

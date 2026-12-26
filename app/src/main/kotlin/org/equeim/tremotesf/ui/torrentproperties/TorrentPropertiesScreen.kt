@@ -13,13 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -56,20 +55,14 @@ import org.equeim.tremotesf.rpc.RpcRequestState
 import org.equeim.tremotesf.rpc.requests.TorrentStatus
 import org.equeim.tremotesf.rpc.requests.torrentproperties.Peer
 import org.equeim.tremotesf.rpc.requests.torrentproperties.TorrentDetails
-import org.equeim.tremotesf.rpc.requests.torrentproperties.TorrentLimits
-import org.equeim.tremotesf.rpc.toNativeSeparators
 import org.equeim.tremotesf.torrentfile.TorrentFilesTree
 import org.equeim.tremotesf.ui.Destination
 import org.equeim.tremotesf.ui.Dimens
-import org.equeim.tremotesf.ui.LabelsEditDialogDestination
 import org.equeim.tremotesf.ui.NavController
 import org.equeim.tremotesf.ui.Pause
 import org.equeim.tremotesf.ui.ShowRpcErrorsSnackbar
-import org.equeim.tremotesf.ui.TorrentRenameDialog
 import org.equeim.tremotesf.ui.TorrentsRemoveDialog
-import org.equeim.tremotesf.ui.TorrentsSetLocationDialogDestination
 import org.equeim.tremotesf.ui.components.TremotesfIconButtonWithTooltip
-import org.equeim.tremotesf.ui.components.TremotesfIconButtonWithTooltipAndMenu
 import org.equeim.tremotesf.ui.components.TremotesfScreenContentWithPlaceholder
 import org.equeim.tremotesf.ui.components.TremotesfScrollableTopAppBar
 import org.equeim.tremotesf.ui.components.TremotesfTopAppBarDefaults
@@ -91,36 +84,14 @@ data class TorrentPropertiesDestination(val torrentHashString: String) : Destina
         }
         TorrentPropertiesScreen(
             navigateUp = navController::popBackStack,
-            navigateToLabelsEditDialog = { enabledLabels ->
-                navController.navigateTo(
-                    LabelsEditDialogDestination(
-                        torrentHashStrings = listOf(torrentHashString),
-                        enabledLabels = enabledLabels
-                    )
-                )
-            },
-            navigateToSetLocationDialog = { location ->
-                navController.navigateTo(
-                    TorrentsSetLocationDialogDestination(
-                        torrentHashStrings = listOf(torrentHashString),
-                        location = location
-                    )
-                )
-            },
-
             torrentDetails = model.torrentDetails.collectAsStateWithLifecycle(),
-            shouldShowLabels = model.shouldShowLabels.collectAsStateWithLifecycle(),
 
             torrentOperations = model.torrentOperations,
 
             filesTree = model.filesTree,
             filesTreeState = model.filesTreeState,
 
-            trackers = model.trackers,
             peers = model.peers,
-            webSeeders = model.webSeeders,
-            limits = model.limits,
-            torrentLimitsOperations = model.torrentLimitsOperations,
 
             quickReturnEnabled = model.quickReturnEnabled::value,
 
@@ -133,22 +104,15 @@ data class TorrentPropertiesDestination(val torrentHashString: String) : Destina
 @Composable
 private fun TorrentPropertiesScreen(
     navigateUp: () -> Unit,
-    navigateToLabelsEditDialog: (enabledLabels: List<String>) -> Unit,
-    navigateToSetLocationDialog: (location: String) -> Unit,
 
     torrentDetails: State<RpcRequestState<TorrentDetails>>,
-    shouldShowLabels: State<Boolean>,
 
     torrentOperations: TorrentOperations,
 
     filesTree: TorrentFilesTree,
     filesTreeState: StateFlow<TorrentPropertiesScreenViewModel.FilesTreeState>,
 
-    trackers: StateFlow<RpcRequestState<List<TorrentPropertiesScreenViewModel.TrackerItem>>>,
     peers: StateFlow<RpcRequestState<List<Peer>>>,
-    webSeeders: StateFlow<RpcRequestState<List<String>>>,
-    limits: StateFlow<RpcRequestState<TorrentLimits>>,
-    torrentLimitsOperations: TorrentLimitsOperations,
 
     quickReturnEnabled: () -> Boolean,
 
@@ -156,20 +120,6 @@ private fun TorrentPropertiesScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val pagerState = rememberPagerState { Tab.entries.size }
-
-    val navigateToLabelsEditDialog = {
-        val torrentDetails = (torrentDetails.value as? RpcRequestState.Loaded)?.response
-        if (torrentDetails != null) {
-            navigateToLabelsEditDialog(torrentDetails.labels)
-        }
-    }
-
-    val navigateToSetLocationDialog = {
-        val torrentDetails = (torrentDetails.value as? RpcRequestState.Loaded)?.response
-        if (torrentDetails != null) {
-            navigateToSetLocationDialog(torrentDetails.downloadDirectory.toNativeSeparators())
-        }
-    }
 
     val toolbarClicked = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -198,15 +148,12 @@ private fun TorrentPropertiesScreen(
                     if (loaded.value) {
                         TopAppBarMenuActions(
                             torrentDetails = loadedTorrentDetails,
-                            shouldShowLabels = shouldShowLabels,
                             torrentOperations = torrentOperations,
-                            navigateToLabelsEditDialog = navigateToLabelsEditDialog,
-                            navigateToSetLocationDialog = navigateToSetLocationDialog
                         )
                     }
                 }
                 if (loaded.value) {
-                    PrimaryScrollableTabRow(
+                    PrimaryTabRow(
                         selectedTabIndex = pagerState.currentPage,
                         containerColor = TremotesfTopAppBarDefaults.containerColor(),
                         divider = {}
@@ -224,10 +171,7 @@ private fun TorrentPropertiesScreen(
                                             when (tab) {
                                                 Tab.Details -> R.string.details
                                                 Tab.Files -> R.string.files
-                                                Tab.Trackers -> R.string.trackers
                                                 Tab.Peers -> R.string.peers
-                                                Tab.WebSeeders -> R.string.web_seeders
-                                                Tab.Limits -> R.string.limits
                                             }
                                         )
                                     )
@@ -263,8 +207,6 @@ private fun TorrentPropertiesScreen(
                         Tab.Details -> DetailsTab(
                             innerPadding = innerPadding,
                             torrentDetails = torrentDetails,
-                            shouldShowLabels = shouldShowLabels,
-                            navigateToLabelsEditDialog = navigateToLabelsEditDialog
                         )
 
                         Tab.Files -> FilesTab(
@@ -274,29 +216,10 @@ private fun TorrentPropertiesScreen(
                             toolbarClicked = toolbarClicked,
                         )
 
-                        Tab.Trackers -> TrackersTab(
-                            innerPadding = innerPadding,
-                            trackers = trackers,
-                            toolbarClicked = toolbarClicked,
-                            torrentOperations = torrentOperations
-                        )
-
                         Tab.Peers -> PeersTab(
                             innerPadding = innerPadding,
                             peers = peers,
                             toolbarClicked = toolbarClicked,
-                        )
-
-                        Tab.WebSeeders -> WebSeedersTab(
-                            innerPadding = innerPadding,
-                            webSeeders = webSeeders,
-                            toolbarClicked = toolbarClicked,
-                        )
-
-                        Tab.Limits -> LimitsTab(
-                            innerPadding = innerPadding,
-                            limits = limits,
-                            operations = torrentLimitsOperations,
                         )
                     }
                 }
@@ -308,10 +231,7 @@ private fun TorrentPropertiesScreen(
 @Composable
 private fun TopAppBarMenuActions(
     torrentDetails: State<TorrentDetails?>,
-    shouldShowLabels: State<Boolean>,
     torrentOperations: TorrentOperations,
-    navigateToLabelsEditDialog: () -> Unit,
-    navigateToSetLocationDialog: () -> Unit
 ) {
     val paused = remember {
         derivedStateOf { torrentDetails.value?.status == TorrentStatus.Paused }
@@ -331,74 +251,9 @@ private fun TopAppBarMenuActions(
         torrentDetails.value?.magnetLink?.let { Utils.shareTorrents(listOf(it), context) }
     }
 
-    var showRenameDialog: Boolean by rememberSaveable { mutableStateOf(false) }
     var showRemoveDialog: Boolean by rememberSaveable { mutableStateOf(false) }
-
-    TremotesfIconButtonWithTooltipAndMenu(Icons.Filled.MoreVert, R.string.more_options) {
-        if (paused.value) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.start_now)) },
-                onClick = {
-                    torrentOperations.startNow()
-                    dismiss()
-                }
-            )
-        }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.check_local_data)) },
-            onClick = {
-                torrentOperations.check()
-                dismiss()
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.reannounce)) },
-            onClick = {
-                torrentOperations.reannounce()
-                dismiss()
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.set_location)) },
-            onClick = {
-                navigateToSetLocationDialog()
-                dismiss()
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.rename)) },
-            onClick = {
-                showRenameDialog = true
-                dismiss()
-            }
-        )
-        if (shouldShowLabels.value) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.edit_labels)) },
-                onClick = {
-                    navigateToLabelsEditDialog()
-                    dismiss()
-                }
-            )
-        }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.remove)) },
-            onClick = {
-                showRemoveDialog = true
-                dismiss()
-            }
-        )
-    }
-
-    if (showRenameDialog) {
-        val torrentName = torrentDetails.value?.name
-        if (torrentName != null) {
-            TorrentRenameDialog(
-                torrentName = torrentName,
-                rename = torrentOperations::rename,
-                onDismissRequest = { showRenameDialog = false }
-            )
-        }
+    TremotesfIconButtonWithTooltip(Icons.Filled.Delete, R.string.remove) {
+        showRemoveDialog = true
     }
 
     if (showRemoveDialog) {
@@ -419,8 +274,5 @@ private fun TopAppBarMenuActions(
 private enum class Tab {
     Details,
     Files,
-    Trackers,
-    Peers,
-    WebSeeders,
-    Limits
+    Peers
 }

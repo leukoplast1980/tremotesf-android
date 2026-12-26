@@ -3,9 +3,8 @@
 # SPDX-License-Identifier: CC0-1.0
 
 version = 1
-SPDX-PackageName = "Tremotesf"
-SPDX-PackageSupplier = "Alexey Rochev <equeim@gmail.com>"
-SPDX-PackageDownloadLocation = "https://github.com/equeim/tremotesf-android"
+SPDX-PackageName = "Rqbit Remote"
+SPDX-PackageDownloadLocation = "https://github.com/leukoplast1980/tremotesf-android"
 
 [[annotations]]
 path = ["CHANGELOG.md", "README.md", "app/src/main/res/raw**/**.html", "app/src/main/res/raw/translators", "fastlane/metadata/android/**/**.txt", "fastlane/metadata/android/**/**.png", "rpc/src/main/res/raw/isrgrootx1.pem", "torrentfile/src/test/resources/org/equeim/tremotesf/torrentfile/**.torrent"]

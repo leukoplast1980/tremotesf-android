@@ -1,1 +1,0 @@
-Cliente de controle remoto do Transmission BitTorrent

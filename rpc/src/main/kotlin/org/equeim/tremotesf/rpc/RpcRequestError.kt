@@ -9,7 +9,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Immutable
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonObject
 import okhttp3.Call
 import okhttp3.Headers
 import okhttp3.Response
@@ -62,11 +61,13 @@ sealed class RpcRequestError(
         override val response: Response,
         override val requestHeaders: Headers,
         internal val responseBody: String?,
+        /** Error message returned by rqbit */
+        val errorMessage: String?,
     ) :
         RpcRequestError(
             response = response,
             requestHeaders = requestHeaders,
-            message = response.status
+            message = if (errorMessage != null) "${response.status}: $errorMessage" else response.status
         )
 
     class DeserializationError internal constructor(
@@ -89,29 +90,6 @@ sealed class RpcRequestError(
             response = response,
             requestHeaders = requestHeaders,
             message = "Server requires HTTP authentication"
-        )
-
-    class UnsupportedServerVersion internal constructor(
-        val version: String,
-        override val response: Response,
-        override val requestHeaders: Headers,
-    ) :
-        RpcRequestError(
-            response = response,
-            requestHeaders = requestHeaders,
-            message = "Transmission version $version is not supported"
-        )
-
-    class UnsuccessfulResultField internal constructor(
-        val result: String,
-        internal val rawArguments: JsonObject?,
-        override val response: Response,
-        override val requestHeaders: Headers,
-    ) :
-        RpcRequestError(
-            response = response,
-            requestHeaders = requestHeaders,
-            message = "Response result is \"$result\", arguments are $rawArguments",
         )
 
     class UnexpectedError internal constructor(

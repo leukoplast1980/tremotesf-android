@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import org.equeim.tremotesf.R
 import org.equeim.tremotesf.common.AlphanumericComparator
 import org.equeim.tremotesf.rpc.RpcRequestState
-import org.equeim.tremotesf.rpc.requests.TransferRate
+import org.equeim.tremotesf.rpc.requests.FileSize
 import org.equeim.tremotesf.rpc.requests.torrentproperties.Peer
 import org.equeim.tremotesf.ui.ComponentPreview
 import org.equeim.tremotesf.ui.Dimens
@@ -42,8 +42,6 @@ import org.equeim.tremotesf.ui.components.TremotesfErrorPlaceholder
 import org.equeim.tremotesf.ui.components.TremotesfScreenContentWithPlaceholder
 import org.equeim.tremotesf.ui.utils.rememberFileSizeFormatter
 import org.equeim.tremotesf.ui.utils.rememberLocaleDependentValue
-import org.equeim.tremotesf.ui.utils.rememberNumberFormat
-import java.text.DecimalFormat
 
 @Composable
 fun PeersTab(
@@ -79,7 +77,6 @@ fun PeersTab(
             }
 
             val fileSizeFormatter = rememberFileSizeFormatter()
-            val progressFormatter = rememberNumberFormat { DecimalFormat("0.#") }
 
             val comparator =
                 rememberLocaleDependentValue { compareBy(AlphanumericComparator(it), Peer::address) }
@@ -103,23 +100,17 @@ fun PeersTab(
                                         Text(
                                             stringResource(
                                                 R.string.download_speed_string,
-                                                fileSizeFormatter.formatTransferRate(peer.downloadSpeed)
+                                                fileSizeFormatter.formatFileSize(peer.downloaded)
                                             )
                                         )
                                         Text(
                                             stringResource(
                                                 R.string.upload_speed_string,
-                                                fileSizeFormatter.formatTransferRate(peer.uploadSpeed)
+                                                fileSizeFormatter.formatFileSize(peer.uploaded)
                                             )
                                         )
                                     }
                                     Column(Modifier.weight(1.0f), horizontalAlignment = Alignment.End) {
-                                        Text(
-                                            stringResource(
-                                                R.string.progress_string,
-                                                progressFormatter.format(peer.progress * 100)
-                                            )
-                                        )
                                         Text(peer.client)
                                     }
                                 }
@@ -145,10 +136,8 @@ private fun PeersTabPreview() = ComponentPreview {
                         Peer(
                             address = "127.0.0.1",
                             client = "MalwareTorrent",
-                            downloadSpeed = TransferRate.fromKiloBytesPerSecond(666),
-                            uploadSpeed = TransferRate.fromKiloBytesPerSecond(42000),
-                            progress = 0.69,
-                            flags = ""
+                            downloaded = FileSize.fromBytes(666),
+                            uploaded = FileSize.fromBytes(42000)
                         )
                     )
                 )

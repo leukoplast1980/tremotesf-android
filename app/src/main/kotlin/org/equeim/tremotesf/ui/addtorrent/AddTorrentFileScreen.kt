@@ -41,7 +41,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,7 +64,6 @@ import kotlinx.parcelize.Parcelize
 import org.equeim.tremotesf.R
 import org.equeim.tremotesf.rpc.DetailedRpcRequestError
 import org.equeim.tremotesf.rpc.requests.FileSize
-import org.equeim.tremotesf.rpc.requests.torrentproperties.TorrentLimits
 import org.equeim.tremotesf.torrentfile.TorrentFilesTree
 import org.equeim.tremotesf.ui.Destination
 import org.equeim.tremotesf.ui.DetailedConnectionErrorDialog
@@ -74,7 +72,6 @@ import org.equeim.tremotesf.ui.NavController
 import org.equeim.tremotesf.ui.ScreenPreview
 import org.equeim.tremotesf.ui.addtorrent.AddTorrentFileModel.LoadingState
 import org.equeim.tremotesf.ui.addtorrent.AddTorrentFileModel.LoadingState.FileLoadingError
-import org.equeim.tremotesf.ui.addtorrent.BaseAddTorrentModel.DownloadDirectoryFreeSpace
 import org.equeim.tremotesf.ui.components.DownloadDirectoryItem
 import org.equeim.tremotesf.ui.components.TremotesfErrorPlaceholder
 import org.equeim.tremotesf.ui.components.TremotesfLoadingPlaceholder
@@ -104,16 +101,10 @@ data class AddTorrentFileDestination(val uri: android.net.Uri) : Destination {
             loadingState = model.loadingState.collectAsStateWithLifecycle(),
             downloadDirectory = model.downloadDirectory,
             allDownloadDirectories = model.allDownloadDirectories,
-            downloadDirectoryFreeSpace = model.downloadDirectoryFreeSpace.collectAsStateWithLifecycle(),
-            priority = model.priority,
             startAddedTorrents = model.startAddedTorrents,
-            enabledLabels = model.enabledLabels,
-            allLabels = model.allLabels,
-            shouldShowLabels = model.shouldShowLabels.collectAsStateWithLifecycle(),
             filesTree = model.filesTree,
             addTorrent = model::addTorrentFile,
             addTorrentState = model.addTorrentState,
-            onMergeTrackersDialogResult = model::onMergeTrackersDialogResult
         )
         HandleFinishedAddTorrentState(
             state = model.addTorrentState,
@@ -134,20 +125,13 @@ private fun AddTorrentFileScreen(
 
     downloadDirectory: MutableState<String>,
     allDownloadDirectories: SnapshotStateList<DownloadDirectoryItem>,
-    downloadDirectoryFreeSpace: State<DownloadDirectoryFreeSpace?>,
-    priority: MutableState<TorrentLimits.BandwidthPriority>,
     startAddedTorrents: MutableState<Boolean>,
-    enabledLabels: SnapshotStateList<String>,
-    allLabels: State<List<String>>,
-    shouldShowLabels: State<Boolean>,
 
     filesTree: TorrentFilesTree,
 
     addTorrent: () -> Unit,
     addTorrentState: State<AddTorrentState?>,
-    onMergeTrackersDialogResult: (MergeTrackersDialogResult) -> Unit
 ) {
-    val showDownloadDirectoryError = rememberSaveable { mutableStateOf(false) }
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val pagerState = rememberPagerState { Tab.entries.size }
@@ -270,14 +254,8 @@ private fun AddTorrentFileScreen(
                 pagerState = pagerState,
 
                 downloadDirectory = downloadDirectory,
-                showDownloadDirectoryError = showDownloadDirectoryError,
                 allDownloadDirectories = allDownloadDirectories,
-                downloadDirectoryFreeSpace = downloadDirectoryFreeSpace,
-                priority = priority,
                 startAddedTorrents = startAddedTorrents,
-                enabledLabels = enabledLabels,
-                allLabels = allLabels,
-                shouldShowLabels = shouldShowLabels,
 
                 filesTree = filesTree,
 
@@ -286,22 +264,6 @@ private fun AddTorrentFileScreen(
             )
         }
 
-        when (loadingState.value) {
-            is LoadingState.Loaded, is LoadingState.Aborted -> {
-                val showMergingTrackersDialog: AddTorrentState.AskForMergingTrackers? by remember {
-                    derivedStateOf { addTorrentState.value as? AddTorrentState.AskForMergingTrackers }
-                }
-                showMergingTrackersDialog?.let {
-                    MergingTrackersDialog(
-                        torrentNames = it.torrentNames,
-                        cancellable = false,
-                        onMergeTrackersDialogResult = onMergeTrackersDialogResult
-                    )
-                }
-            }
-
-            else -> Unit
-        }
     }
 }
 
@@ -311,14 +273,8 @@ private fun LoadedContent(
     pagerState: PagerState,
 
     downloadDirectory: MutableState<String>,
-    showDownloadDirectoryError: MutableState<Boolean>,
     allDownloadDirectories: SnapshotStateList<DownloadDirectoryItem>,
-    downloadDirectoryFreeSpace: State<DownloadDirectoryFreeSpace?>,
-    priority: MutableState<TorrentLimits.BandwidthPriority>,
     startAddedTorrents: MutableState<Boolean>,
-    enabledLabels: SnapshotStateList<String>,
-    allLabels: State<List<String>>,
-    shouldShowLabels: State<Boolean>,
 
     filesTree: TorrentFilesTree,
 
@@ -336,14 +292,8 @@ private fun LoadedContent(
             Tab.Info -> InfoTab(
                 innerPadding = innerPadding,
                 downloadDirectory = downloadDirectory,
-                showDownloadDirectoryError = showDownloadDirectoryError,
                 allDownloadDirectories = allDownloadDirectories,
-                downloadDirectoryFreeSpace = downloadDirectoryFreeSpace,
-                priority = priority,
                 startAddedTorrents = startAddedTorrents,
-                enabledLabels = enabledLabels,
-                allLabels = allLabels,
-                shouldShowLabels = shouldShowLabels,
                 addTorrentState = addTorrentState,
                 addTorrent = addTorrent
             )
@@ -361,14 +311,8 @@ private fun LoadedContent(
 private fun InfoTab(
     innerPadding: PaddingValues,
     downloadDirectory: MutableState<String>,
-    showDownloadDirectoryError: MutableState<Boolean>,
     allDownloadDirectories: SnapshotStateList<DownloadDirectoryItem>,
-    downloadDirectoryFreeSpace: State<DownloadDirectoryFreeSpace?>,
-    priority: MutableState<TorrentLimits.BandwidthPriority>,
     startAddedTorrents: MutableState<Boolean>,
-    enabledLabels: SnapshotStateList<String>,
-    allLabels: State<List<String>>,
-    shouldShowLabels: State<Boolean>,
     addTorrentState: State<AddTorrentState?>,
     addTorrent: () -> Unit,
 ) {
@@ -384,14 +328,8 @@ private fun InfoTab(
         ) {
             CommonAddTorrentParameters(
                 downloadDirectory = downloadDirectory,
-                showDownloadDirectoryError = showDownloadDirectoryError,
                 allDownloadDirectories = allDownloadDirectories,
-                downloadDirectoryFreeSpace = downloadDirectoryFreeSpace,
-                priority = priority,
                 startAddedTorrents = startAddedTorrents,
-                enabledLabels = enabledLabels,
-                allLabels = allLabels,
-                shouldShowLabels = shouldShowLabels
             )
         }
 
@@ -417,12 +355,7 @@ private fun InfoTab(
                 if (checkingIfTorrentExists) {
                     return@ExtendedFloatingActionButton
                 }
-                if (downloadDirectory.value.isBlank()) {
-                    showDownloadDirectoryError.value = true
-                }
-                if (!showDownloadDirectoryError.value) {
-                    addTorrent()
-                }
+                addTorrent()
             },
             modifier = Modifier
                 .align(
@@ -436,7 +369,6 @@ private fun InfoTab(
         )
     }
 }
-
 
 @Composable
 private fun FilesTab(
@@ -472,14 +404,7 @@ private fun AddTorrentFileScreenPreview() = ScreenPreview {
 
         downloadDirectory = remember { mutableStateOf("") },
         allDownloadDirectories = remember { SnapshotStateList() },
-        downloadDirectoryFreeSpace = remember {
-            mutableStateOf(DownloadDirectoryFreeSpace.FreeSpace(FileSize.fromBytes(666666)))
-        },
-        priority = remember { mutableStateOf(TorrentLimits.BandwidthPriority.Normal) },
         startAddedTorrents = remember { mutableStateOf(true) },
-        enabledLabels = remember { mutableStateListOf("42") },
-        allLabels = remember { mutableStateOf(emptyList()) },
-        shouldShowLabels = remember { mutableStateOf(true) },
 
         filesTree = remember {
             TorrentFilesTree(
@@ -491,6 +416,5 @@ private fun AddTorrentFileScreenPreview() = ScreenPreview {
 
         addTorrent = {},
         addTorrentState = remember { mutableStateOf(null) },
-        onMergeTrackersDialogResult = {}
     )
 }

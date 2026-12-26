@@ -1,1 +1,1 @@
-Remote-control Transmission BitTorrent client
+Remote control for the rqbit BitTorrent server

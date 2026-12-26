@@ -197,38 +197,6 @@ val Icons.Filled.History: ImageVector
 
 private var _history: ImageVector? = null
 
-val Icons.AutoMirrored.Outlined.Label: ImageVector
-    get() {
-        if (_label != null) {
-            return _label!!
-        }
-        _label = materialIcon(name = "AutoMirrored.Outlined.Label", autoMirror = true) {
-            materialPath {
-                moveTo(17.63f, 5.84f)
-                curveTo(17.27f, 5.33f, 16.67f, 5.0f, 16.0f, 5.0f)
-                lineTo(5.0f, 5.01f)
-                curveTo(3.9f, 5.01f, 3.0f, 5.9f, 3.0f, 7.0f)
-                verticalLineToRelative(10.0f)
-                curveToRelative(0.0f, 1.1f, 0.9f, 1.99f, 2.0f, 1.99f)
-                lineTo(16.0f, 19.0f)
-                curveToRelative(0.67f, 0.0f, 1.27f, -0.33f, 1.63f, -0.84f)
-                lineTo(22.0f, 12.0f)
-                lineToRelative(-4.37f, -6.16f)
-                close()
-                moveTo(16.0f, 17.0f)
-                horizontalLineTo(5.0f)
-                verticalLineTo(7.0f)
-                horizontalLineToRelative(11.0f)
-                lineToRelative(3.55f, 5.0f)
-                lineTo(16.0f, 17.0f)
-                close()
-            }
-        }
-        return _label!!
-    }
-
-private var _label: ImageVector? = null
-
 val Icons.Filled.Folder: ImageVector
     get() {
         if (_folder != null) {
@@ -313,50 +281,6 @@ val Icons.Filled.FileDownload: ImageVector
     }
 
 private var _fileDownload: ImageVector? = null
-
-val Icons.Filled.LowPriority: ImageVector
-    get() {
-        if (_lowPriority != null) {
-            return _lowPriority!!
-        }
-        _lowPriority = materialIcon(name = "Filled.LowPriority") {
-            materialPath {
-                moveTo(14.0f, 5.0f)
-                horizontalLineToRelative(8.0f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(-8.0f)
-                close()
-                moveTo(14.0f, 10.5f)
-                horizontalLineToRelative(8.0f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(-8.0f)
-                close()
-                moveTo(14.0f, 16.0f)
-                horizontalLineToRelative(8.0f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(-8.0f)
-                close()
-                moveTo(2.0f, 11.5f)
-                curveTo(2.0f, 15.08f, 4.92f, 18.0f, 8.5f, 18.0f)
-                lineTo(9.0f, 18.0f)
-                verticalLineToRelative(2.0f)
-                lineToRelative(3.0f, -3.0f)
-                lineToRelative(-3.0f, -3.0f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(-0.5f)
-                curveTo(6.02f, 16.0f, 4.0f, 13.98f, 4.0f, 11.5f)
-                reflectiveCurveTo(6.02f, 7.0f, 8.5f, 7.0f)
-                lineTo(12.0f, 7.0f)
-                lineTo(12.0f, 5.0f)
-                lineTo(8.5f, 5.0f)
-                curveTo(4.92f, 5.0f, 2.0f, 7.92f, 2.0f, 11.5f)
-                close()
-            }
-        }
-        return _lowPriority!!
-    }
-
-private var _lowPriority: ImageVector? = null
 
 val Icons.Filled.Pause: ImageVector
     get() {
@@ -583,65 +507,3 @@ val Icons.Filled.ArrowUpward: ImageVector
 private var _arrowUpward: ImageVector? = null
 
 
-val TransmissionSettingsIcon: ImageVector
-    get() {
-        if (_TransmissionSettingsIcon != null) {
-            return _TransmissionSettingsIcon!!
-        }
-        _TransmissionSettingsIcon = materialIcon(
-            name = "TransmissionSettings",
-        ) {
-            materialPath {
-                moveTo(11f, 1f)
-                arcToRelative(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = false, -1f, 1f)
-                verticalLineToRelative(1f)
-                horizontalLineTo(3f)
-                arcToRelative(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = false, -1f, 1f)
-                verticalLineToRelative(4f)
-                arcToRelative(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = false, 1f, 1f)
-                horizontalLineToRelative(7f)
-                verticalLineToRelative(3f)
-                horizontalLineTo(5f)
-                arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, -2f, 2f)
-                verticalLineToRelative(7f)
-                arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, 2f, 2f)
-                horizontalLineToRelative(14f)
-                arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, 2f, -2f)
-                verticalLineToRelative(-7f)
-                arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, -2f, -2f)
-                horizontalLineToRelative(-5f)
-                verticalLineTo(9f)
-                horizontalLineToRelative(7f)
-                arcToRelative(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = false, 1f, -1f)
-                verticalLineTo(4f)
-                arcToRelative(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = false, -1f, -1f)
-                horizontalLineToRelative(-7f)
-                verticalLineTo(2f)
-                arcToRelative(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = false, -1f, -1f)
-                horizontalLineToRelative(-2f)
-                close()
-                moveTo(6f, 14f)
-                horizontalLineToRelative(4f)
-                verticalLineToRelative(2f)
-                horizontalLineTo(7f)
-                lineToRelative(5f, 4f)
-                lineToRelative(5f, -4f)
-                horizontalLineToRelative(-3f)
-                verticalLineToRelative(-2f)
-                horizontalLineToRelative(4f)
-                arcToRelative(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = true, 1f, 1f)
-                verticalLineToRelative(5f)
-                arcToRelative(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = true, -1f, 1f)
-                horizontalLineTo(6f)
-                arcToRelative(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = true, -1f, -1f)
-                verticalLineToRelative(-5f)
-                arcToRelative(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = true, 1f, -1f)
-                close()
-            }
-        }
-
-        return _TransmissionSettingsIcon!!
-    }
-
-@Suppress("ObjectPropertyName")
-private var _TransmissionSettingsIcon: ImageVector? = null

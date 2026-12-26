@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -25,12 +24,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -69,22 +67,17 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.equeim.tremotesf.R
-import org.equeim.tremotesf.rpc.normalizePath
 import org.equeim.tremotesf.rpc.requests.FileSize
 import org.equeim.tremotesf.rpc.requests.Torrent
 import org.equeim.tremotesf.rpc.requests.TorrentStatus
 import org.equeim.tremotesf.rpc.requests.TransferRate
-import org.equeim.tremotesf.rpc.toNativeSeparators
 import org.equeim.tremotesf.ui.ArrowDownward
 import org.equeim.tremotesf.ui.ArrowUpward
 import org.equeim.tremotesf.ui.ComponentPreview
 import org.equeim.tremotesf.ui.Dimens
-import org.equeim.tremotesf.ui.Label
 import org.equeim.tremotesf.ui.Pause
-import org.equeim.tremotesf.ui.TorrentRenameDialog
 import org.equeim.tremotesf.ui.TorrentsRemoveDialog
 import org.equeim.tremotesf.ui.components.TremotesfIconButtonWithTooltip
-import org.equeim.tremotesf.ui.components.TremotesfIconButtonWithTooltipAndMenu
 import org.equeim.tremotesf.ui.components.TremotesfLazyColumnScrollBar
 import org.equeim.tremotesf.ui.components.TremotesfMultiSelectionPanel
 import org.equeim.tremotesf.ui.components.TremotesfMultiSelectionState
@@ -99,8 +92,6 @@ import org.equeim.tremotesf.ui.utils.rememberFileSizeFormatter
 import org.equeim.tremotesf.ui.utils.rememberNumberFormat
 import java.text.DecimalFormat
 import java.text.NumberFormat
-import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.minutes
 
 @Composable
@@ -110,12 +101,9 @@ fun TorrentsList(
     compactView: Boolean,
     multilineName: Boolean,
     toolbarClicked: Flow<Unit>,
-    labelsEnabled: State<Boolean>,
     sortAndFilterSettings: State<TorrentsListScreenViewModel.SortAndFilterSettings?>,
     torrentsOperations: TorrentsOperations,
     navigateToTorrentPropertiesScreen: (torrentHashString: String) -> Unit,
-    navigateToSetLocationDialog: (torrentHashStrings: List<String>, location: String) -> Unit,
-    navigateToLabelsEditDialog: (torrentHashStrings: List<String>, enabledLabels: List<String>) -> Unit
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(toolbarClicked, listState) {
@@ -192,11 +180,8 @@ fun TorrentsList(
         SelectionPanel(
             selectionState = selectionState,
             innerPadding = innerPadding,
-            labelsEnabled = labelsEnabled,
             torrents = rememberUpdatedState(torrents),
             torrentsOperations = torrentsOperations,
-            navigateToSetLocationDialog = navigateToSetLocationDialog,
-            navigateToLabelsEditDialog = navigateToLabelsEditDialog
         )
     }
 }
@@ -322,26 +307,6 @@ private fun LazyItemScope.TorrentCard(
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.End
                         )
-                        if (torrent.labels.isNotEmpty()) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall, Alignment.End),
-                                modifier = Modifier.padding(top = Dimens.SpacingSmall)
-                            ) {
-                                for (label in torrent.labels) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.AutoMirrored.Outlined.Label,
-                                            label,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(label)
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -425,13 +390,8 @@ private fun StatusIcon(status: TorrentStatus) {
     Icon(
         when (status) {
             TorrentStatus.Paused -> Icons.Filled.Pause
-            TorrentStatus.Downloading,
-            TorrentStatus.QueuedForDownloading -> Icons.Filled.ArrowDownward
-
-            TorrentStatus.Seeding,
-            TorrentStatus.QueuedForSeeding -> Icons.Filled.ArrowUpward
-
-            TorrentStatus.QueuedForChecking,
+            TorrentStatus.Downloading -> Icons.Filled.ArrowDownward
+            TorrentStatus.Seeding -> Icons.Filled.ArrowUpward
             TorrentStatus.Checking -> Icons.Filled.Refresh
         },
         contentDescription = stringResource(R.string.status)
@@ -440,86 +400,30 @@ private fun StatusIcon(status: TorrentStatus) {
 
 @Composable
 private fun Torrent.getStatusString(progressFormatter: NumberFormat): String {
+    val errorString = errorString
     return when (status) {
-        TorrentStatus.Paused -> if (error != null) {
+        TorrentStatus.Paused -> if (errorString != null) {
             stringResource(R.string.torrent_paused_with_error, errorString)
         } else {
             stringResource(R.string.torrent_paused)
         }
 
-        TorrentStatus.Downloading -> if (isDownloadingStalled) {
-            if (error != null) {
-                stringResource(R.string.torrent_downloading_stalled_with_error, errorString)
-            } else {
-                stringResource(R.string.torrent_downloading_stalled)
-            }
+        TorrentStatus.Downloading -> if (isStalled) {
+            stringResource(R.string.torrent_downloading_stalled)
         } else {
-            val peers = this.peersSendingToUsCount + this.webSeedersSendingToUsCount
-            if (error != null) {
-                pluralStringResource(
-                    R.plurals.torrent_downloading_with_error,
-                    peers,
-                    peers,
-                    errorString
-                )
-            } else {
-                pluralStringResource(
-                    R.plurals.torrent_downloading,
-                    peers,
-                    peers
-                )
-            }
+            pluralStringResource(R.plurals.torrent_downloading, peersCount, peersCount)
         }
 
-        TorrentStatus.Seeding -> if (isSeedingStalled) {
-            if (error != null) {
-                stringResource(R.string.torrent_seeding_stalled_with_error, errorString)
-            } else {
-                stringResource(R.string.torrent_seeding_stalled)
-            }
+        TorrentStatus.Seeding -> if (isStalled) {
+            stringResource(R.string.torrent_seeding_stalled)
         } else {
-            if (error != null) {
-                pluralStringResource(
-                    R.plurals.torrent_seeding_with_error,
-                    peersGettingFromUsCount,
-                    peersGettingFromUsCount,
-                    errorString
-                )
-            } else {
-                pluralStringResource(
-                    R.plurals.torrent_seeding,
-                    peersGettingFromUsCount,
-                    peersGettingFromUsCount
-                )
-            }
+            pluralStringResource(R.plurals.torrent_seeding, peersCount, peersCount)
         }
 
-        TorrentStatus.QueuedForDownloading,
-        TorrentStatus.QueuedForSeeding,
-            -> if (error != null) {
-            stringResource(R.string.torrent_queued_with_error, errorString)
-        } else {
-            stringResource(R.string.torrent_queued)
-        }
-
-        TorrentStatus.Checking -> if (error != null) {
-            stringResource(
-                R.string.torrent_checking_with_error,
-                progressFormatter.format(recheckProgress * 100),
-                errorString
-            )
-        } else {
-            stringResource(
-                R.string.torrent_checking,
-                progressFormatter.format(recheckProgress * 100)
-            )
-        }
-
-        TorrentStatus.QueuedForChecking -> if (error != null) {
-            stringResource(R.string.torrent_queued_for_checking_with_error, errorString)
-        } else {
-            stringResource(R.string.torrent_queued_for_checking)
-        }
+        TorrentStatus.Checking -> stringResource(
+            R.string.torrent_checking,
+            progressFormatter.format(percentDone * 100)
+        )
     }
 }
 
@@ -527,11 +431,8 @@ private fun Torrent.getStatusString(progressFormatter: NumberFormat): String {
 private fun BoxScope.SelectionPanel(
     selectionState: TremotesfMultiSelectionState<Torrent, Int>,
     innerPadding: PaddingValues,
-    labelsEnabled: State<Boolean>,
     torrents: State<List<Torrent>>,
     torrentsOperations: TorrentsOperations,
-    navigateToSetLocationDialog: (torrentHashStrings: List<String>, location: String) -> Unit,
-    navigateToLabelsEditDialog: (torrentHashStrings: List<String>, enabledLabels: List<String>) -> Unit
 ) {
     TremotesfMultiSelectionPanel(
         state = selectionState,
@@ -576,96 +477,11 @@ private fun BoxScope.SelectionPanel(
             )
         }
 
-        var showRenameDialogForHashStringAndName: Pair<String, String>? by rememberSaveable { mutableStateOf(null) }
         var showRemoveDialogForHashStrings: List<String>? by rememberSaveable { mutableStateOf(null) }
 
-        TremotesfIconButtonWithTooltipAndMenu(Icons.Filled.MoreVert, R.string.more_options) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.start_now)) },
-                enabled = enableStart,
-                onClick = {
-                    torrentsOperations.startNow(selectionState.selectedKeys)
-                    dismiss()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.check_local_data)) },
-                onClick = {
-                    torrentsOperations.verify(selectionState.selectedKeys)
-                    dismiss()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.reannounce)) },
-                onClick = {
-                    torrentsOperations.reannounce(selectionState.selectedKeys)
-                    dismiss()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.set_location)) },
-                onClick = {
-                    getSelectedTorrentsHashStringsAndFirstTorrent(
-                        torrents.value,
-                        selectionState
-                    )?.let { (hashStrings, firstTorrent) ->
-                        navigateToSetLocationDialog(hashStrings, firstTorrent.downloadDirectory.toNativeSeparators())
-                    }
-                    dismiss()
-                }
-            )
-            val enableRename: Boolean by remember { derivedStateOf { selectionState.selectedCount == 1 } }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.rename)) },
-                enabled = enableRename,
-                onClick = {
-                    selectionState.selectedKeys.firstOrNull()?.let { id -> torrents.value.find { it.id == id } }?.let {
-                        showRenameDialogForHashStringAndName = it.hashString to it.name
-                    }
-                    dismiss()
-                }
-            )
-            if (labelsEnabled.value) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.edit_labels)) },
-                    onClick = {
-                        var enabledLabels: List<String>? = null
-                        val hashStrings = torrents.value.mapNotNull {
-                            if (selectionState.selectedKeys.contains(it.id)) {
-                                if (enabledLabels == null) {
-                                    enabledLabels = it.labels
-                                } else if (enabledLabels.isNotEmpty() && it.labels != enabledLabels) {
-                                    enabledLabels = emptyList()
-                                }
-                                it.hashString
-                            } else {
-                                null
-                            }
-                        }
-                        if (enabledLabels != null) {
-                            navigateToLabelsEditDialog(hashStrings, enabledLabels)
-                        }
-                        dismiss()
-                    }
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.remove)) },
-                onClick = {
-                    getSelectedTorrentsHashStringsAndFirstTorrent(torrents.value, selectionState)?.let { (hashStrings, _) ->
-                        showRemoveDialogForHashStrings = hashStrings
-                    }
-                    dismiss()
-                }
-            )
-        }
-
-        showRenameDialogForHashStringAndName?.let { (hashString, name) ->
-            TorrentRenameDialog(
-                torrentName = name,
-                rename = { torrentsOperations.rename(hashString, name, it) },
-                onDismissRequest = { showRenameDialogForHashStringAndName = null }
-            )
+        TremotesfIconButtonWithTooltip(Icons.Filled.Delete, R.string.remove) {
+            showRemoveDialogForHashStrings =
+                torrents.value.mapNotNull { if (selectionState.isSelected(it.id)) it.hashString else null }
         }
 
         showRemoveDialogForHashStrings?.let {
@@ -676,24 +492,6 @@ private fun BoxScope.SelectionPanel(
             )
         }
     }
-}
-
-private fun getSelectedTorrentsHashStringsAndFirstTorrent(
-    torrents: List<Torrent>,
-    selectionState: TremotesfMultiSelectionState<Torrent, Int>
-): Pair<List<String>, Torrent>? {
-    var firstSelectedTorrent: Torrent? = null
-    val hashStrings = torrents.mapNotNull {
-        if (selectionState.selectedKeys.contains(it.id)) {
-            if (firstSelectedTorrent == null) {
-                firstSelectedTorrent = it
-            }
-            it.hashString
-        } else {
-            null
-        }
-    }
-    return firstSelectedTorrent?.let { hashStrings to it }
 }
 
 @Preview
@@ -708,69 +506,45 @@ private fun TorrentsListPreview(
                 Torrent(
                     id = 0,
                     hashString = "",
-                    magnetLink = "",
                     name = "enwiki-20250601-pages-articles-multistream.xml.bz2",
                     status = TorrentStatus.Downloading,
-                    error = null,
-                    errorString = "",
-                    downloadDirectory = "/".normalizePath(null),
+                    errorString = null,
+                    isFinished = false,
+                    downloadDirectory = "/",
                     percentDone = 0.69,
-                    recheckProgress = 0.0,
                     eta = 44.minutes,
-                    ratio = 0.5,
-                    totalSize = FileSize.fromBytes(25000000000),
                     completedSize = FileSize.fromBytes(17250000000),
-                    leftUntilDone = FileSize.fromBytes(7750000000),
                     sizeWhenDone = FileSize.fromBytes(25000000000),
                     totalUploaded = FileSize.fromBytes(8625000000),
                     downloadSpeed = TransferRate.fromKiloBytesPerSecond(55555),
                     uploadSpeed = TransferRate.fromKiloBytesPerSecond(9999),
-                    peersSendingToUsCount = 555,
-                    peersGettingFromUsCount = 44,
-                    webSeedersSendingToUsCount = 3,
-                    addedDate = LocalDate.of(2025, 1, 1).atStartOfDay().toInstant(ZoneOffset.UTC),
-                    trackerSites = listOf("http://example.com"),
-                    labels = listOf("wiki", "porn?", "lol", "hmm"),
-                    activityDate = null
+                    peersCount = 555,
                 ),
                 Torrent(
                     id = 1,
                     hashString = "",
-                    magnetLink = "",
                     name = "AAAAAAAAAAAAAAAaenwiki-20250601-pages-articles-multistream.xml.bz2",
                     status = TorrentStatus.Downloading,
-                    error = Torrent.Error.LocalError,
                     errorString = "NOPE",
-                    downloadDirectory = "/".normalizePath(null),
+                    isFinished = false,
+                    downloadDirectory = "/",
                     percentDone = 0.69,
-                    recheckProgress = 0.0,
                     eta = 44.minutes,
-                    ratio = 0.5,
-                    totalSize = FileSize.fromBytes(25000000000),
                     completedSize = FileSize.fromBytes(17250000000),
-                    leftUntilDone = FileSize.fromBytes(7750000000),
                     sizeWhenDone = FileSize.fromBytes(25000000000),
                     totalUploaded = FileSize.fromBytes(8625000000),
                     downloadSpeed = TransferRate.fromKiloBytesPerSecond(55555),
                     uploadSpeed = TransferRate.fromKiloBytesPerSecond(9999),
-                    peersSendingToUsCount = 555,
-                    peersGettingFromUsCount = 44,
-                    webSeedersSendingToUsCount = 3,
-                    addedDate = LocalDate.of(2025, 1, 1).atStartOfDay().toInstant(ZoneOffset.UTC),
-                    trackerSites = listOf("http://example.com"),
-                    activityDate = null
+                    peersCount = 555,
                 )
             )
         },
         compactView = params.compactView,
         multilineName = params.multilineName,
         toolbarClicked = remember { emptyFlow() },
-        labelsEnabled = remember { mutableStateOf(true) },
         sortAndFilterSettings = remember { mutableStateOf(null) },
         navigateToTorrentPropertiesScreen = {},
         torrentsOperations = remember { FakeTorrentsOperations() },
-        navigateToSetLocationDialog = { _, _ -> },
-        navigateToLabelsEditDialog = { _, _ -> },
     )
 }
 

@@ -10,14 +10,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.equeim.tremotesf.BuildConfig
 import org.equeim.tremotesf.R
 import org.equeim.tremotesf.rpc.GlobalRpcClient
 import org.equeim.tremotesf.rpc.requests.torrentproperties.TorrentFiles
-import org.equeim.tremotesf.rpc.requests.torrentproperties.renameTorrentFile
-import org.equeim.tremotesf.rpc.requests.torrentproperties.setTorrentFilesPriority
 import org.equeim.tremotesf.rpc.requests.torrentproperties.setTorrentFilesWanted
 import org.equeim.tremotesf.torrentfile.TorrentFilesTree
 import org.equeim.tremotesf.torrentfile.buildTorrentFilesTree
@@ -27,41 +24,16 @@ import java.util.Locale
 class RpcTorrentFilesTree(
     private val torrentHashString: String,
     parentScope: CoroutineScope,
-    localeChangedEvents: Flow<Locale>,
-    private val onTorrentRenamed: () -> Unit
+    localeChangedEvents: Flow<Locale>
 ) : TorrentFilesTree(parentScope = parentScope, localeChangedEvents = localeChangedEvents) {
     companion object {
-        private fun Item.updatedFromIfNeeded(file: TorrentFiles.File, fileStats: TorrentFiles.FileStats): Item? {
-            val newName = file.pathSegments.lastOrNull().orEmpty()
-            val newCompletedSize = fileStats.completedSize.bytes
-            val newWantedState = Item.WantedState.fromBoolean(fileStats.wanted)
-            val newPriority = fileStats.priority.toTreeItemPriority()
-            return if (newName != name || newCompletedSize != completedSize || newWantedState != wantedState || newPriority != priority) {
-                copy(
-                    name = newName,
-                    completedSize = newCompletedSize,
-                    wantedState = newWantedState,
-                    priority = newPriority
-                )
+        private fun Item.updatedFromIfNeeded(file: TorrentFiles.File): Item? {
+            val newCompletedSize = file.completedSize.bytes
+            val newWantedState = Item.WantedState.fromBoolean(file.wanted)
+            return if (newCompletedSize != completedSize || newWantedState != wantedState) {
+                copy(completedSize = newCompletedSize, wantedState = newWantedState)
             } else {
                 null
-            }
-        }
-
-        private fun TorrentFiles.FilePriority.toTreeItemPriority(): Item.Priority {
-            return when (this) {
-                TorrentFiles.FilePriority.Low -> Item.Priority.Low
-                TorrentFiles.FilePriority.High -> Item.Priority.High
-                TorrentFiles.FilePriority.Normal -> Item.Priority.Normal
-            }
-        }
-
-        private fun Item.Priority.toTorrentFilePriority(): TorrentFiles.FilePriority {
-            return when (this) {
-                Item.Priority.Low -> TorrentFiles.FilePriority.Low
-                Item.Priority.Normal -> TorrentFiles.FilePriority.Normal
-                Item.Priority.High -> TorrentFiles.FilePriority.High
-                else -> TorrentFiles.FilePriority.Normal
             }
         }
     }
@@ -81,31 +53,6 @@ class RpcTorrentFilesTree(
         }
     }
 
-    override fun onSetFilesPriority(ids: List<Int>, priority: Item.Priority) {
-        GlobalRpcClient.performBackgroundRpcRequest(R.string.set_files_priority_error) {
-            GlobalRpcClient.setTorrentFilesPriority(
-                torrentHashString,
-                ids,
-                priority.toTorrentFilePriority()
-            )
-        }
-    }
-
-    override fun onFileRenamed(
-        path: NodePath,
-        originalNamePath: String,
-        newName: String
-    ) {
-        scope.launch {
-            GlobalRpcClient.awaitBackgroundRpcRequest(R.string.file_rename_error) {
-                renameTorrentFile(torrentHashString, originalNamePath, newName)
-            }
-            if (path.indices.size == 1) {
-                onTorrentRenamed()
-            }
-        }
-    }
-
     suspend fun createTree(rpcFiles: TorrentFiles, savedStateHandle: SavedStateHandle) {
         try {
             val coroutineContext = currentCoroutineContext()
@@ -115,15 +62,14 @@ class RpcTorrentFilesTree(
                         coroutineContext.ensureActive()
 
                         val file = rpcFiles.files[index]
-                        val fileStats = rpcFiles.fileStats[index]
 
                         addFile(
                             fileId = index,
-                            path = file.pathSegments.toList(),
+                            path = file.pathSegments,
                             size = file.size.bytes,
-                            completedSize = fileStats.completedSize.bytes,
-                            wantedState = Item.WantedState.fromBoolean(fileStats.wanted),
-                            priority = fileStats.priority.toTreeItemPriority()
+                            completedSize = file.completedSize.bytes,
+                            wantedState = Item.WantedState.fromBoolean(file.wanted),
+                            priority = Item.Priority.Normal
                         )
                     }
                 }
@@ -151,9 +97,8 @@ class RpcTorrentFilesTree(
 
                 val fileNode = files[i]
                 val rpcFile = rpcFiles.files[i]
-                val rpcFileStats = rpcFiles.fileStats[i]
 
-                val newItem = fileNode.item.updatedFromIfNeeded(rpcFile, rpcFileStats)
+                val newItem = fileNode.item.updatedFromIfNeeded(rpcFile)
                 if (newItem != null) {
                     fileNode.item = newItem
                     yield(fileNode)

@@ -17,7 +17,7 @@ import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Headers
 import okhttp3.Response
-import org.equeim.tremotesf.rpc.requests.RawRpcResponse
+import org.equeim.tremotesf.rpc.requests.ErrorResponse
 import org.equeim.tremotesf.rpc.requests.RpcResponse
 import timber.log.Timber
 import java.io.IOException
@@ -25,10 +25,10 @@ import java.net.HttpURLConnection
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-internal class OkHttpCallback<ResponseArguments : Any>(
-    private val continuation: CancellableContinuation<RpcResponse<ResponseArguments>>,
+internal class OkHttpCallback<ResponseBody : Any>(
+    private val continuation: CancellableContinuation<RpcResponse<ResponseBody>>,
     private val json: Json,
-    private val responseArgumentsSerializer: KSerializer<ResponseArguments>,
+    private val responseBodySerializer: KSerializer<ResponseBody>,
     private val context: RpcRequestContext,
 ) : Callback {
     private val startTimeMillis = SystemClock.elapsedRealtime()
@@ -57,11 +57,15 @@ internal class OkHttpCallback<ResponseArguments : Any>(
                                 requestHeaders
                             )
 
-                            else -> RpcRequestError.UnsuccessfulHttpStatusCode(
-                                response = response,
-                                responseBody = body.string(),
-                                requestHeaders = requestHeaders
-                            )
+                            else -> {
+                                val responseBody = body.string()
+                                RpcRequestError.UnsuccessfulHttpStatusCode(
+                                    response = response,
+                                    responseBody = responseBody,
+                                    errorMessage = getErrorMessage(responseBody),
+                                    requestHeaders = requestHeaders
+                                )
+                            }
                         }
                     )
                     return
@@ -69,29 +73,14 @@ internal class OkHttpCallback<ResponseArguments : Any>(
                 if (body.contentLength() == 0L) {
                     throw SerializationException("Response does not have a body")
                 }
-                @OptIn(ExperimentalSerializationApi::class)
-                val rawRpcResponse = json.decodeFromBufferedSource<RawRpcResponse>(body.source())
-                if (!rawRpcResponse.isSuccessful) {
-                    resumeWithException(
-                        RpcRequestError.UnsuccessfulResultField(
-                            result = rawRpcResponse.result,
-                            rawArguments = rawRpcResponse.arguments,
-                            response = response,
-                            requestHeaders = requestHeaders
-                        )
-                    )
-                    return
-                }
-                val arguments = if (responseArgumentsSerializer == Unit.serializer()) {
+                val responseBody = if (responseBodySerializer == Unit.serializer()) {
                     @Suppress("UNCHECKED_CAST")
-                    Unit as ResponseArguments
+                    Unit as ResponseBody
                 } else {
-                    if (rawRpcResponse.arguments == null) {
-                        throw SerializationException("Response has no arguments")
-                    }
-                    json.decodeFromJsonElement(responseArgumentsSerializer, rawRpcResponse.arguments)
+                    @OptIn(ExperimentalSerializationApi::class)
+                    json.decodeFromBufferedSource(responseBodySerializer, body.source())
                 }
-                resume(RpcResponse(arguments, response, requestHeaders))
+                resume(RpcResponse(responseBody, response, requestHeaders))
             } catch (e: Exception) {
                 resumeWithException(
                     when (e) {
@@ -104,10 +93,16 @@ internal class OkHttpCallback<ResponseArguments : Any>(
         }
     }
 
-    private fun resume(response: RpcResponse<ResponseArguments>) {
+    private fun getErrorMessage(responseBody: String): String? = try {
+        json.decodeFromString<ErrorResponse>(responseBody).message
+    } catch (_: SerializationException) {
+        null
+    }
+
+    private fun resume(response: RpcResponse<ResponseBody>) {
         if (!continuation.isActive) return
         val elapsed = SystemClock.elapsedRealtime() - startTimeMillis
-        Timber.tag(RpcClient::class.simpleName!!).d("RPC request with method $context succeeded, took $elapsed ms")
+        Timber.tag(RpcClient::class.simpleName!!).d("RPC request with $context succeeded, took $elapsed ms")
         continuation.resume(response)
     }
 

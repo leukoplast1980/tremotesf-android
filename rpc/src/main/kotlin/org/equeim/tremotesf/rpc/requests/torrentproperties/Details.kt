@@ -2,109 +2,111 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-@file:UseSerializers(UnixTimeToInstantSerializer::class)
-
 package org.equeim.tremotesf.rpc.requests.torrentproperties
 
 import androidx.compose.runtime.Immutable
-import kotlinx.serialization.Contextual
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.descriptors.elementNames
 import org.equeim.tremotesf.rpc.RpcClient
 import org.equeim.tremotesf.rpc.RpcRequestError
 import org.equeim.tremotesf.rpc.requests.FileSize
-import org.equeim.tremotesf.rpc.requests.NormalizedRpcPath
-import org.equeim.tremotesf.rpc.requests.OptionalSecondsToDurationSerializer
-import org.equeim.tremotesf.rpc.requests.RpcMethod
-import org.equeim.tremotesf.rpc.requests.SingleTorrentRequestArguments
-import org.equeim.tremotesf.rpc.requests.SingleTorrentResponseArguments
+import org.equeim.tremotesf.rpc.requests.RpcResponse
+import org.equeim.tremotesf.rpc.requests.TorrentStats
 import org.equeim.tremotesf.rpc.requests.TorrentStatus
 import org.equeim.tremotesf.rpc.requests.TransferRate
-import org.equeim.tremotesf.rpc.requests.UnixTimeToInstantSerializer
-import org.equeim.tremotesf.rpc.requests.getSingleTorrent
-import java.time.Instant
+import org.equeim.tremotesf.rpc.requests.makeMagnetLink
+import java.net.HttpURLConnection
 import kotlin.time.Duration
 
 /**
  * @throws RpcRequestError
  */
-suspend fun RpcClient.getTorrentDetails(hashString: String): TorrentDetails =
-    performRequest<SingleTorrentResponseArguments<TorrentDetails>, _>(
-        RpcMethod.TorrentGet,
-        SingleTorrentRequestArguments(hashString, TorrentDetails.serializer().descriptor.elementNames.toList()),
-        "getTorrentDetails"
-    ).getSingleTorrent()
-
-@Immutable
-@Serializable
-data class TorrentDetails(
-    @SerialName("id")
-    val id: Int,
-    @SerialName("hashString")
-    val hashString: String,
-    @SerialName("magnetLink")
-    val magnetLink: String,
-    @SerialName("name")
-    val name: String,
-    @SerialName("status")
-    val status: TorrentStatus,
-    @Contextual
-    @SerialName("downloadDir")
-    val downloadDirectory: NormalizedRpcPath,
-    @Serializable(OptionalSecondsToDurationSerializer::class)
-    @SerialName("eta")
-    val eta: Duration?,
-    @SerialName("uploadRatio")
-    val ratio: Double,
-    @SerialName("totalSize")
-    val totalSize: FileSize,
-    @SerialName("haveValid")
-    val completedSize: FileSize,
-    @SerialName("uploadedEver")
-    val totalUploaded: FileSize,
-    @SerialName("rateDownload")
-    val downloadSpeed: TransferRate,
-    @SerialName("rateUpload")
-    val uploadSpeed: TransferRate,
-    @SerialName("peersSendingToUs")
-    val peersSendingToUsCount: Int,
-    @SerialName("peersGettingFromUs")
-    val peersGettingFromUsCount: Int,
-    @SerialName("webseedsSendingToUs")
-    val webSeedersSendingToUsCount: Int,
-    @SerialName("addedDate")
-    val addedDate: Instant?,
-    @SerialName("labels")
-    val labels: List<String> = emptyList(),
-
-    @SerialName("downloadedEver")
-    val totalDownloaded: FileSize,
-    @SerialName("activityDate")
-    val activityDate: Instant?,
-    @SerialName("dateCreated")
-    val creationDate: Instant?,
-    @SerialName("comment")
-    val comment: String,
-    @SerialName("creator")
-    val creator: String,
-
-    @SerialName("trackerStats")
-    val trackerStats: List<TrackerStats>,
-) {
-    val totalSeedersFromTrackers: Int = trackerStats.fold(0) { count, tracker ->
-        if (tracker.seeders > 0) count + tracker.seeders else count
-    }
-    val totalLeechersFromTrackers: Int = trackerStats.fold(0) { count, tracker ->
-        if (tracker.leechers > 0) count + tracker.leechers else count
-    }
-
-    @Serializable
-    data class TrackerStats(
-        @SerialName("seederCount")
-        val seeders: Int,
-        @SerialName("leecherCount")
-        val leechers: Int,
+suspend fun RpcClient.getTorrentDetails(hashString: String): TorrentDetails {
+    val details = getRawTorrentDetails(hashString)
+    val stats = getTorrentStats(hashString)
+    return TorrentDetails(
+        id = details.id,
+        hashString = details.infoHash,
+        name = details.name ?: details.infoHash,
+        status = stats.status,
+        location = details.outputFolder,
+        eta = stats.eta,
+        totalSize = FileSize.fromBytes(details.files.sumOf { it.size.bytes }),
+        completedSize = FileSize.fromBytes(stats.progressBytes),
+        totalDownloaded = FileSize.fromBytes(stats.live?.snapshot?.fetchedBytes ?: 0),
+        totalUploaded = FileSize.fromBytes(stats.uploadedBytes),
+        downloadSpeed = stats.downloadSpeed,
+        uploadSpeed = stats.uploadSpeed,
+        peersCount = stats.live?.snapshot?.peers?.live ?: 0,
     )
 }
+
+@Immutable
+data class TorrentDetails(
+    val id: Int,
+    val hashString: String,
+    val name: String,
+    val status: TorrentStatus,
+    val location: String,
+    val eta: Duration?,
+    val totalSize: FileSize,
+    val completedSize: FileSize,
+    /** Since the torrent was last started */
+    val totalDownloaded: FileSize,
+    /** Since the torrent was last started */
+    val totalUploaded: FileSize,
+    val downloadSpeed: TransferRate,
+    val uploadSpeed: TransferRate,
+    val peersCount: Int,
+) {
+    val magnetLink: String get() = makeMagnetLink(hashString)
+}
+
+@Serializable
+internal data class RawTorrentDetails(
+    @SerialName("id")
+    val id: Int,
+    @SerialName("info_hash")
+    val infoHash: String,
+    @SerialName("name")
+    val name: String?,
+    @SerialName("output_folder")
+    val outputFolder: String,
+    @SerialName("files")
+    val files: List<TorrentFile>,
+)
+
+@Serializable
+internal data class TorrentFile(
+    @SerialName("components")
+    val pathSegments: List<String>,
+    @SerialName("length")
+    val size: FileSize,
+    @SerialName("included")
+    val wanted: Boolean,
+)
+
+internal suspend fun RpcClient.getRawTorrentDetails(hashString: String): RawTorrentDetails =
+    throwIfTorrentNotFound { performRequest<RawTorrentDetails>("torrents/$hashString") }.body
+
+internal suspend fun RpcClient.getTorrentStats(hashString: String): TorrentStats =
+    throwIfTorrentNotFound { performRequest<TorrentStats>("torrents/$hashString/stats/v1") }.body
+
+private inline fun <T : Any> throwIfTorrentNotFound(performRequest: () -> RpcResponse<T>): RpcResponse<T> = try {
+    performRequest()
+} catch (e: RpcRequestError.UnsuccessfulHttpStatusCode) {
+    throw if (e.response.code == HttpURLConnection.HTTP_NOT_FOUND) {
+        TorrentNotFound(e.response, e.requestHeaders)
+    } else {
+        e
+    }
+}
+
+class TorrentNotFound(
+    response: okhttp3.Response,
+    requestHeaders: okhttp3.Headers
+) : RpcRequestError.RequestSpecificError(
+    response = response,
+    requestHeaders = requestHeaders,
+    message = "Torrent not found"
+)

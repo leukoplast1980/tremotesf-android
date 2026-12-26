@@ -1,22 +1,13 @@
-Remote GUI for Transmission BitTorrent client.
+Remote control for the rqbit BitTorrent server. Independent fork of Tremotesf.
 
 Features:
- - View torrent list
- - Sort torrents
- - Filter torrents by name, status and trackers
- - Start/stop/verify/remove torrents with multi-selection
+ - View, sort and filter torrents
+ - Start, pause and remove torrents with multi-selection
  - Add torrents from torrent files and magnet links
- - Select which files to download when adding torrent
- - Manage torrent files
- - Add and remove torrent trackers
+ - Select which files to download
  - View torrent peers
- - Set torrent limits
- - Change remote server settings
- - View server statistics
- - Multiple servers
- - Supports HTTPS connection
- - Can connect to servers with self-signed certificates (you need to add certificate to server settings)
- - Client certificate authentication
+ - Set global speed limits
+ - Multiple servers, HTTPS, self-signed and client certificates
+ - Notifications about added and finished torrents
 
-Source code: https://github.com/equeim/tremotesf-android
-Translations: https://www.transifex.com/equeim/tremotesf-android
+Source code: https://github.com/leukoplast1980/tremotesf-android

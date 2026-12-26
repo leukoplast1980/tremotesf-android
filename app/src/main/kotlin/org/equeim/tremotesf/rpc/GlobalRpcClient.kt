@@ -21,8 +21,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import org.equeim.tremotesf.R
-import org.equeim.tremotesf.rpc.requests.TorrentAlreadyExists
-import org.equeim.tremotesf.rpc.requests.TorrentNotFound
+import org.equeim.tremotesf.rpc.requests.torrentproperties.TorrentNotFound
 import org.equeim.tremotesf.ui.AppForegroundTracker
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -92,13 +91,17 @@ fun RpcRequestError.getErrorString(resources: Resources): String = when (this) {
     is RpcRequestError.AuthenticationError -> resources.getString(R.string.authentication_error)
     is RpcRequestError.DeserializationError -> resources.getString(R.string.parsing_error)
     is RpcRequestError.NetworkError -> resources.getString(R.string.connection_error_with_cause, cause)
-    is RpcRequestError.UnsuccessfulHttpStatusCode -> resources.getString(R.string.connection_error_with_cause, message)
+    is RpcRequestError.UnsuccessfulHttpStatusCode -> {
+        val errorMessage = errorMessage
+        if (errorMessage != null) {
+            resources.getString(R.string.server_returned_error_result, errorMessage)
+        } else {
+            resources.getString(R.string.connection_error_with_cause, message)
+        }
+    }
     is RpcRequestError.UnexpectedError -> resources.getString(R.string.connection_error)
     is RpcRequestError.Timeout -> resources.getString(R.string.timed_out)
-    is RpcRequestError.UnsuccessfulResultField -> resources.getString(R.string.server_returned_error_result, result)
-    is RpcRequestError.UnsupportedServerVersion -> resources.getString(R.string.unsupported_server_version, version)
     is RpcRequestError.RequestSpecificError -> when (this) {
-        is TorrentAlreadyExists -> resources.getString(R.string.torrent_duplicate_not_merging_trackers, torrentName)
         is TorrentNotFound -> resources.getString(R.string.torrent_not_found)
         else -> resources.getString(R.string.connection_error)
     }

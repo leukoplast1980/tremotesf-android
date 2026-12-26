@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: 2017-2026 Alexey Rochev <equeim@gmail.com>
+SPDX-FileCopyrightText: 2026 Rqbit Remote contributors
 
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
@@ -7,9 +7,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24.0"
-    android:viewportHeight="24.0">
-    <path
-        android:pathData="M11,1a1,1 0,0 0,-1 1v1H3a1,1 0,0 0,-1 1v4a1,1 0,0 0,1 1h7v3H5a2,2 0,0 0,-2 2v7a2,2 0,0 0,2 2h14a2,2 0,0 0,2 -2v-7a2,2 0,0 0,-2 -2h-5V9h7a1,1 0,0 0,1 -1V4a1,1 0,0 0,-1 -1h-7V2a1,1 0,0 0,-1 -1h-2zM6,14h4v2H7l5,4 5,-4h-3v-2h4a1,1 0,0 1,1 1v5a1,1 0,0 1,-1 1H6a1,1 0,0 1,-1 -1v-5a1,1 0,0 1,1 -1z"
-        android:fillColor="#fff" />
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <group
+        android:translateX="-26"
+        android:translateY="-28.6">
+        <path
+            android:fillColor="#fff"
+            android:pathData="M43,34h9v5.5c2.8,-4 6.8,-6.3 12,-6.3h3v9.2h-4c-6.5,0 -11,4.2 -11,10.6v7h7.5L47.5,72 35.5,60H43z" />
+        <path
+            android:fillColor="#fff"
+            android:pathData="M36,75h36v-7h5v9a3,3 0,0 1,-3 3H34a3,3 0,0 1,-3 -3v-9h5z" />
+    </group>
 </vector>

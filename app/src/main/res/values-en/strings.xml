@@ -30,7 +30,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="sort">Sort</string>
     <string name="progress">Progress</string>
     <string name="eta">ETA</string>
-    <string name="ratio">Ratio</string>
     <string name="size">Size</string>
     <string name="added_date">Added date</string>
 
@@ -47,7 +46,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="torrents_errored">Errored (%d)</string>
 
     <!-- e.g. "example.com (42)" -->
-    <string name="trackers_spinner_text">%1$s (%2$d)</string>
     <string name="directories_spinner_text">%1$s (%2$d)</string>
 
     <plurals name="torrents_selected">
@@ -60,30 +58,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">%d files selected</item>
     </plurals>
 
-    <plurals name="trackers_selected">
-        <item quantity="one">%d tracker selected</item>
-        <item quantity="other">%d trackers selected</item>
-    </plurals>
-
-    <plurals name="peers_plural">
-        <item quantity="one">%d peer</item>
-        <item quantity="other">%d peers</item>
-    </plurals>
-
-    <string name="next_update">Next update after %s</string>
-    <string name="add_trackers">Add trackers</string>
-    <string name="edit_tracker">Edit tracker</string>
-
-    <string name="tracker_announce_url">Tracker announce URL</string>
-    <string name="trackers_announce_urls">Trackers announce URLs</string>
-
     <string name="torrent_finished">Torrent finished</string>
 
     <string name="torrent_not_found">Torrent not found</string>
 
     <string name="details">Details</string>
     <string name="files">Files</string>
-    <string name="trackers">Trackers</string>
     <string name="directories">Directories</string>
     <string name="peers">Peers</string>
     <string name="limits">Limits</string>
@@ -96,17 +76,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="uploaded">Uploaded</string>
     <string name="download_speed">Download speed</string>
     <string name="upload_speed">Upload speed</string>
-    <string name="seeders">Seeders</string>
-    <string name="leechers">Leechers</string>
-    <string name="last_activity">Last activity</string>
 
     <string name="total_size">Total size</string>
     <string name="location">Location</string>
     <string name="hash">Hash</string>
-    <string name="created_by">Created by</string>
-    <string name="created_on">Created on</string>
-    <string name="comment">Comment</string>
-    <string name="labels">Labels</string>
 
     <string name="parent_directory_list_item_label">..</string>
 
@@ -115,40 +88,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <!-- e.g. "100 MiB of 200 MiB (50%)" -->
     <string name="completed_string">%1$s of %2$s (%3$s%%)</string>
 
-    <string name="priority">Priority</string>
-    <string name="high_priority">High</string>
-    <string name="normal_priority">Normal</string>
-    <string name="low_pririty">Low</string>
-    <string name="mixed_priority">Mixed</string>
-
     <string name="download_verb">Download</string>
     <string name="not_download">Not download</string>
 
     <string name="no_files">No files</string>
 
-    <string name="tracker_inactive">Inactive</string>
-    <string name="tracker_updating">Updating</string>
-    <string name="tracker_error">Error: %s</string>
-
     <string name="loading">Loading\u2026</string>
     <string name="no_peers">No peers</string>
 
-    <string name="speed">Speed</string>
-    <string name="honor_global_limits">Honor global limits</string>
     <string name="download_noun">Download</string>
     <string name="upload_noun">Upload</string>
-
-    <string name="seeding">Seeding</string>
-
-    <string name="ratio_limit">Ratio limit</string>
-    <string name="ratio_limit_global">Use global settings</string>
-    <string name="ratio_limit_unlimited">Seed regardless of ratio</string>
-
-    <string name="idle_seeding">Idle seeding</string>
-    <string name="idle_seeding_global">Use global settings</string>
-    <string name="idle_seeding_unlimited">Seed regardless of activity</string>
-
-    <string name="maximum_peers">Maximum peers</string>
 
     <string name="settings">Settings</string>
     <string name="notifications">Notifications</string>
@@ -205,50 +154,15 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="download_directory">Download directory</string>
 
-    <string name="server_settings_downloading">Downloading</string>
-    <string name="server_settings_seeding">Seeding</string>
-    <string name="server_settings_queue">Queue</string>
     <string name="server_settings_speed">Speed</string>
-    <string name="server_settings_network">Network</string>
 
     <string name="start_added_torrents">Start added torrents</string>
-    <string name="rename_incomplete_files">Append \".part\" to names of incomplete files</string>
-    <string name="incomplete_files_directory">Directory for incomplete files</string>
-    <string name="stop_seeding_at_ratio">Stop seeding at ratio</string>
-    <string name="stop_seeding_if_idle_for">Stop seeding if idle for</string>
-    <string name="maximum_active_downloads">Maximum active downloads</string>
-    <string name="maximum_active_uploads">Maximum active uploads</string>
-    <string name="ignore_queue">Ignore queue position if idle for</string>
-    <string name="alternative_limits">Alternative limits</string>
-    <string name="enable">Enable</string>
-    <string name="scheduled">Scheduled</string>
-    <string name="from">From</string>
-    <string name="to">To</string>
-    <string name="every_day">Every day</string>
-    <string name="weekdays">Weekdays</string>
-    <string name="weekends">Weekends</string>
-    <string name="connection">Connection</string>
-    <string name="peer_port">Peer port</string>
-    <string name="random_port">Random port on Transmission start</string>
-    <string name="port_forwarding">Enable port forwarding</string>
-    <string name="encryption">Encryption</string>
-    <string name="encryption_mode_allowed">Allow</string>
-    <string name="encryption_mode_preferred">Prefer</string>
-    <string name="encryption_mode_required">Require</string>
-    <string name="enable_utp">Enable uTP</string>
-    <string name="enable_pex">Enable PEX</string>
-    <string name="enable_dht">Enable DHT</string>
-    <string name="enable_lpd">Enable LPD</string>
-    <string name="peer_limits">Peer limits</string>
-    <string name="maximum_peers_per_torrent">Maximum peers per torrent</string>
-    <string name="maximum_peers_globally">Maximum peers globally</string>
 
     <string name="start_downloading_after_adding">Start downloading after adding</string>
 
     <string name="add_torrent_link">Add torrent link</string>
 
     <string name="current_session">Current session</string>
-    <string name="total">Total</string>
     <string name="duration">Duration</string>
     <string name="close">Close</string>
     <string name="server_stats">Server statistics</string>
@@ -265,11 +179,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <!-- e.g. "21 s" -->
     <string name="duration_seconds">%d s</string>
 
-    <plurals name="started_times">
-        <item quantity="one">Started %d time</item>
-        <item quantity="other">Started %d times</item>
-    </plurals>
-
     <string name="start">Start</string>
     <string name="pause">Pause</string>
 
@@ -278,8 +187,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">Are you sure you want to remove %d selected torrents?</item>
     </plurals>
     <string name="delete_files">Also delete the files on the hard disk</string>
-    <string name="check_local_data">Check local data</string>
-
 
     <!-- e.g. "100 MiB, uploaded 200 MiB" -->
     <string name="uploaded_string">%1$s, uploaded %2$s</string>
@@ -295,14 +202,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">Seeding to %d peers</item>
     </plurals>
     <string name="torrent_seeding_stalled">Seeding</string>
-    <string name="torrent_queued">Queued</string>
     <string name="torrent_checking">Checking (%s%%)</string>
-    <string name="torrent_queued_for_checking">Queued for checking</string>
-
-    <plurals name="remove_trackers_message">
-        <item quantity="one">Are you sure you want to remove %d selected tracker?</item>
-        <item quantity="other">Are you sure you want to remove %d selected trackers?</item>
-    </plurals>
 
     <string-array name="size_units">
         <item>%s B</item>
@@ -330,13 +230,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="remove_torrent_message">Are you sure you want to remove this torrent?</string>
 
-    <string name="set_location">Set location</string>
-    <string name="move_files">Move files from current directory</string>
-
-    <string name="rename">Rename</string>
-
-    <string name="file_name">File name</string>
-
     <string name="about">About</string>
     <string name="authors">Authors</string>
     <string name="translators">Translators</string>
@@ -352,5 +245,4 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="prefs_delete_files_title">Delete files on the hard disk when removing torrent</string>
 
-    <string name="alternative_speed_limits">Alternative speed limits</string>
 </resources>

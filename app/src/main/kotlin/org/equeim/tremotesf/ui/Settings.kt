@@ -20,7 +20,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.equeim.tremotesf.TremotesfApplication
-import org.equeim.tremotesf.rpc.requests.torrentproperties.TorrentLimits
 import org.equeim.tremotesf.ui.torrentslist.TorrentsListScreenViewModel
 import timber.log.Timber
 import kotlin.reflect.KClass
@@ -28,7 +27,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
-
 
 @SuppressLint("StaticFieldLeak")
 object Settings {
@@ -217,34 +215,6 @@ object Settings {
         mappedToPrefs = startTorrentAfterAddingMapper.enumToPrefsValue
     )
 
-    private val BANDWIDTH_PRIORITY_DEFAULT_VALUE = TorrentLimits.BandwidthPriority.Normal
-    private val bandwidthPriorityMapper =
-        EnumPrefsMapper<TorrentLimits.BandwidthPriority>(BANDWIDTH_PRIORITY_DEFAULT_VALUE) {
-            when (it) {
-                TorrentLimits.BandwidthPriority.Low -> "low"
-                TorrentLimits.BandwidthPriority.Normal -> "normal"
-                TorrentLimits.BandwidthPriority.High -> "high"
-            }
-        }
-    val lastAddTorrentPriority: Property<TorrentLimits.BandwidthPriority> = PrefsProperty<String>(
-        key = "lastAddTorrentPriority",
-        defaultValue = bandwidthPriorityMapper.enumToPrefsValue(BANDWIDTH_PRIORITY_DEFAULT_VALUE)
-    ).map(
-        prefsToMapped = bandwidthPriorityMapper::prefsValueToEnum,
-        mappedToPrefs = bandwidthPriorityMapper.enumToPrefsValue
-    )
-
-    val lastAddTorrentLabels: Property<Set<String>> = PrefsProperty(
-        key = "lastAddTorrentLabels",
-        defaultValue = emptySet()
-    )
-
-    val mergeTrackersWhenAddingExistingTorrent: Property<Boolean> =
-        PrefsProperty(key = "mergeTrackersWhenAddingExistingTorrent", defaultValue = true)
-
-    val askForMergingTrackersWhenAddingExistingTorrent: Property<Boolean> =
-        PrefsProperty(key = "askForMergingTrackersWhenAddingExistingTorrent", defaultValue = true)
-
     val torrentsSortMode: Property<TorrentsListScreenViewModel.SortMode> =
         PrefsProperty<Int>(key = "torrentsSortMode", defaultValue = -1).map(
             prefsToMapped = {
@@ -274,10 +244,6 @@ object Settings {
             },
             mappedToPrefs = { it.ordinal }
         )
-
-    val torrentsLabelFilter: Property<String> = PrefsProperty(key = "torrentsLabelFilter", defaultValue = "")
-
-    val torrentsTrackerFilter: Property<String> = PrefsProperty(key = "torrentsTrackerFilter", defaultValue = "")
 
     val torrentsDirectoryFilter: Property<String> = PrefsProperty(key = "torrentsFolderFilter", defaultValue = "")
 

@@ -36,8 +36,6 @@ import kotlinx.parcelize.Parcelize
 import org.equeim.tremotesf.R
 import org.equeim.tremotesf.common.AlphanumericComparator
 import org.equeim.tremotesf.rpc.GlobalServers
-import org.equeim.tremotesf.rpc.requests.NormalizedRpcPath
-import org.equeim.tremotesf.rpc.toNativeSeparators
 import org.equeim.tremotesf.ui.History
 
 @Parcelize
@@ -74,7 +72,7 @@ fun TremotesfDownloadDirectoryField(
             keyboardActions = keyboardActions,
             label = label.takeIf { it != 0 }?.let { { Text(stringResource(label)) } },
             isError = isError,
-            supportingText = supportingText.takeIf { it != 0 }?.let { { Text(stringResource(label)) } },
+            supportingText = supportingText.takeIf { it != 0 }?.let { { Text(stringResource(supportingText)) } },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -109,11 +107,9 @@ fun TremotesfDownloadDirectoryField(
 }
 
 fun getInitialAllDownloadDirectories(
-    downloadDirectoryFromServerSettings: NormalizedRpcPath,
-    torrentsDownloadDirectories: Set<NormalizedRpcPath>,
+    torrentsDownloadDirectories: Set<String>,
     comparator: AlphanumericComparator
 ): List<DownloadDirectoryItem> = getAllDownloadDirectories(
-    downloadDirectoryFromServerSettings = downloadDirectoryFromServerSettings,
     torrentsDownloadDirectories = torrentsDownloadDirectories,
     lastDownloadDirectories = GlobalServers.serversState.value.currentServer?.lastDownloadDirectories.orEmpty(),
     comparator = comparator
@@ -121,12 +117,10 @@ fun getInitialAllDownloadDirectories(
 
 fun updateAllDownloadDirectories(
     restoredAllDownloadDirectories: List<DownloadDirectoryItem>,
-    downloadDirectoryFromServerSettings: NormalizedRpcPath,
-    torrentsDownloadDirectories: Set<NormalizedRpcPath>,
+    torrentsDownloadDirectories: Set<String>,
     comparator: AlphanumericComparator
 ): List<DownloadDirectoryItem> {
     return getAllDownloadDirectories(
-        downloadDirectoryFromServerSettings = downloadDirectoryFromServerSettings,
         torrentsDownloadDirectories = torrentsDownloadDirectories,
         lastDownloadDirectories = restoredAllDownloadDirectories.mapNotNull {
             if (it.canBeRemoved) it.directory else null
@@ -136,14 +130,12 @@ fun updateAllDownloadDirectories(
 }
 
 private fun getAllDownloadDirectories(
-    downloadDirectoryFromServerSettings: NormalizedRpcPath,
-    torrentsDownloadDirectories: Set<NormalizedRpcPath>,
+    torrentsDownloadDirectories: Set<String>,
     lastDownloadDirectories: List<String>,
     comparator: AlphanumericComparator
 ): List<DownloadDirectoryItem> {
     val directories = sortedMapOf<String, Boolean>(comparator)
-    directories[downloadDirectoryFromServerSettings.toNativeSeparators()] = false
-    torrentsDownloadDirectories.forEach { directories.putIfAbsent(it.toNativeSeparators(), false) }
+    torrentsDownloadDirectories.forEach { directories.putIfAbsent(it, false) }
     lastDownloadDirectories.forEach { directories.putIfAbsent(it, true) }
     return directories.map { (directory, canBeRemoved) -> DownloadDirectoryItem(directory, canBeRemoved) }
 }

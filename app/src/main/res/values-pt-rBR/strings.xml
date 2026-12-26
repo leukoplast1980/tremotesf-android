@@ -18,7 +18,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="connection_error_with_cause">Erro de conexão: %1$s</string>
     <string name="authentication_error">Erro de autenticação</string>
     <string name="parsing_error">Erro de análise JSON</string>
-    <string name="unsupported_server_version">Não há suporte para a versão \'%1$s\' do Transmission</string>
     <string name="server_returned_error_result">O servidor retornou \'%1$s\'</string>
 
     <string name="main_activity_subtitle">\u2193 %1$s    \u2191 %2$s</string>
@@ -34,7 +33,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="sort">Organizar</string>
     <string name="progress">Progresso</string>
     <string name="eta">ETA</string>
-    <string name="ratio">Proporção</string>
     <string name="size">Tamanho</string>
     <string name="added_date">Data de adição</string>
 
@@ -51,7 +49,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="torrents_errored">Com erros (%d)</string>
 
     <!-- e.g. "example.com (42)" -->
-    <string name="trackers_spinner_text">%1$s (%2$d)</string>
     <string name="directories_spinner_text">%1$s (%2$d)</string>
 
     <plurals name="torrents_selected">
@@ -66,23 +63,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">%d arquivos selecionados</item>
     </plurals>
 
-    <plurals name="trackers_selected">
-        <item quantity="one">%d rastreador selecionado</item>
-        <item quantity="many">%d rastreadores selecionados</item>
-        <item quantity="other">%d rastreadores selecionados</item>
-    </plurals>
-
-    <plurals name="peers_plural">
-        <item quantity="one">%d par</item>
-        <item quantity="many">%d pares</item>
-        <item quantity="other">%d pares</item>
-    </plurals>
-
-    <string name="next_update">Próxima atualização em %s</string>
-    <string name="add_trackers">Adicionar rastreadores</string>
-    <string name="edit_tracker">Editar rastreador</string>
-
-    <string name="tracker_announce_url">URL de anúncio do rastreador</string>
     <string name="torrent_finished">Torrent finalizado</string>
     <string name="torrent_added">Torrent adicionado</string>
 
@@ -90,7 +70,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="details">Detalhes</string>
     <string name="files">Arquivos</string>
-    <string name="trackers">Rastreadores</string>
     <string name="directories">Diretórios</string>
     <string name="peers">Pares</string>
     <string name="limits">Limites</string>
@@ -103,15 +82,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="uploaded">Enviado</string>
     <string name="download_speed">Velocidade de download</string>
     <string name="upload_speed">Velocidade de envio</string>
-    <string name="seeders">Seeders</string>
-    <string name="leechers">Leechers</string>
-    <string name="last_activity">Última atividade</string>
 
     <string name="total_size">Tamanho total</string>
     <string name="location">Localização</string>
-    <string name="created_by">Criado por</string>
-    <string name="created_on">Criado em</string>
-    <string name="comment">Comentário</string>
     <string name="parent_directory_list_item_label">..</string>
 
     <string name="progress_string">%s%%</string>
@@ -119,42 +92,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <!-- e.g. "100 MiB of 200 MiB (50%)" -->
     <string name="completed_string">%1$s de %2$s (%3$s%%)</string>
 
-    <string name="priority">Prioridade</string>
-    <string name="high_priority">Alta</string>
-    <string name="normal_priority">Normal</string>
-    <string name="low_pririty">Baixa</string>
-    <string name="mixed_priority">Mista</string>
-
     <string name="download_verb">Baixar</string>
     <string name="not_download">Não baixar</string>
 
     <string name="no_files">Sem arquivos</string>
 
-    <string name="tracker_inactive">Inativo</string>
-    <string name="tracker_updating">Atualizando</string>
-    <string name="tracker_error">Erro: %s</string>
-
     <string name="loading">Carregando\u2026</string>
     <string name="no_peers">Sem pares</string>
 
-    <string name="no_trackers">Sem rastreadores</string>
-
-    <string name="speed">Velocidade</string>
-    <string name="honor_global_limits">Honrar limites globais</string>
     <string name="download_noun">Baixar</string>
     <string name="upload_noun">Enviar</string>
-
-    <string name="seeding">Semeando</string>
-
-    <string name="ratio_limit">Limite de proporção</string>
-    <string name="ratio_limit_global">Usar configurações globais</string>
-    <string name="ratio_limit_unlimited">Semear independente da proporção</string>
-
-    <string name="idle_seeding_global">Usar configurações globais</string>
-    <string name="idle_seeding_unlimited">Semear independente da atividade</string>
-
-    <string name="text_field_suffix_minutes">minutos</string>
-    <string name="maximum_peers">Máximo de pares</string>
 
     <string name="settings">Configurações</string>
     <string name="notifications">Notificações</string>
@@ -211,50 +158,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="download_directory">Diretório de download</string>
 
-    <string name="server_settings_downloading">Baixando</string>
-    <string name="server_settings_seeding">Semeando</string>
-    <string name="server_settings_queue">Fila</string>
     <string name="server_settings_speed">Velocidade</string>
-    <string name="server_settings_network">Rede</string>
 
     <string name="start_added_torrents">Iniciar torrents adicionados</string>
-    <string name="rename_incomplete_files">Acrescentar \".part\" ao nome de arquivos incompletos</string>
-    <string name="incomplete_files_directory">Diretório para arquivos incompletos</string>
-    <string name="stop_seeding_at_ratio">Parar de semear na proporção</string>
-    <string name="stop_seeding_if_idle_for">Parar de semear se ocioso por</string>
-    <string name="maximum_active_downloads">Máximo de downloads ativos</string>
-    <string name="maximum_active_uploads">Máximo de envios ativos</string>
-    <string name="ignore_queue">Ignorar posição na fila se ocioso por</string>
-    <string name="alternative_limits">Limites alternativos</string>
-    <string name="enable">Ativar</string>
     <string name="text_field_suffix_kbps">kB/s</string>
-    <string name="scheduled">Agendado</string>
-    <string name="from">De</string>
-    <string name="to">Para</string>
-    <string name="every_day">Diariamente</string>
-    <string name="weekdays">Dias de semana</string>
-    <string name="weekends">Finais de semana</string>
-    <string name="connection">Conexão</string>
-    <string name="random_port">Escolher porta aleatória quando o Transmission for iniciado</string>
-    <string name="port_forwarding">Ativar encaminhamento de porta</string>
-    <string name="encryption">Criptografia</string>
-    <string name="encryption_mode_allowed">Permitir</string>
-    <string name="encryption_mode_preferred">Preferir</string>
-    <string name="encryption_mode_required">Requerer</string>
-    <string name="enable_utp">Ativar uTP</string>
-    <string name="enable_pex">Ativar PEX</string>
-    <string name="enable_dht">Ativar DHT</string>
-    <string name="enable_lpd">Ativar LPD</string>
-    <string name="peer_limits">Limites de pares</string>
-    <string name="maximum_peers_per_torrent">Máximo de pares por torrent</string>
-    <string name="maximum_peers_globally">Máximo de pares globalmente</string>
 
     <string name="start_downloading_after_adding">Começar a baixar ao adicionar</string>
 
     <string name="add_torrent_link">Adicionar link do torrent</string>
 
     <string name="current_session">Sessão atual</string>
-    <string name="total">Total</string>
     <string name="duration">Duração</string>
     <string name="close">Fechar</string>
     <string name="server_stats">Estatísticas do servidor</string>
@@ -271,22 +184,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <!-- e.g. "21 s" -->
     <string name="duration_seconds">%d s</string>
 
-    <plurals name="started_times">
-        <item quantity="one">Iniciado %d vez</item>
-        <item quantity="many">Iniciado %d vezes</item>
-        <item quantity="other">Iniciado %d vezes</item>
-    </plurals>
-
     <string name="start">Iniciar</string>
     <string name="pause">Pausar</string>
 
     <string name="delete_files">Também excluir arquivos no disco rígido</string>
-    <string name="check_local_data">Verificar dados locais</string>
     <string name="torrents_remove_error">Falha ao remover torrents: %1$s</string>
     <string name="add_torrent_error">Falha ao adicionar torrent: %1$s</string>
     <string name="set_server_settings_error">Falha ao atualizar configurações: %1$s</string>
     <string name="torrents_start_error">Falha ao iniciar torrents: %1$s</string>
-    <string name="torrents_check_error">Falha ao verificar torrents: %1$s</string>
     <!-- e.g. "100 MiB, uploaded 200 MiB" -->
     <string name="uploaded_string">%1$s, enviado %2$s</string>
 
@@ -298,23 +203,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item quantity="other">Baixando de %d pares</item>
     </plurals>
     <string name="torrent_downloading_stalled">Baixando</string>
-    <string name="torrent_downloading_stalled_with_error">Baixando (%s)</string>
     <plurals name="torrent_seeding">
         <item quantity="one">Semeando para %d par</item>
         <item quantity="many">Semeando para %d pares</item>
         <item quantity="other">Semeando para %d pares</item>
     </plurals>
     <string name="torrent_seeding_stalled">Semeando</string>
-    <string name="torrent_seeding_stalled_with_error">Semeando (%s)</string>
-    <string name="torrent_queued">Na fila</string>
     <string name="torrent_checking">Verificando: %s%% </string>
-    <string name="torrent_checking_with_error">Verificando: %1$s%% (%2$s)</string>
-    <string name="torrent_queued_for_checking">Na fila para verificação</string>
-    <plurals name="remove_trackers_message">
-        <item quantity="one">Você tem certeza que deseja remover %d rastreador selecionado?</item>
-        <item quantity="many">Você tem certeza que deseja remover %d rastreadores selecionados?</item>
-        <item quantity="other">Você tem certeza que deseja remover %d rastreadores selecionados?</item>
-    </plurals>
 
     <string-array name="size_units">
         <item>%s B</item>
@@ -342,13 +237,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <string name="remove_torrent_message">Tem certeza de que deseja remover este torrent?</string>
 
-    <string name="set_location">Definir local</string>
-    <string name="move_files">Mover arquivos do diretório atual</string>
-
-    <string name="rename">Renomear</string>
-
-    <string name="file_name">Nome do arquivo</string>
-
     <string name="about">Sobre</string>
     <string name="authors">Autores</string>
     <string name="translators">Tradutores</string>
@@ -368,11 +256,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="torrents">Torrents</string>
 
     <string name="prefs_delete_files_title">Deletar arquivos no disco rígido ao remover torrent</string>
-    <string name="alternative_speed_limits">Limites alternativos de velocidade</string>
-
-
-    <string name="free_space">Espaço livre: %s</string>
-    <string name="free_space_error">Erro ao obter espaço livre</string>
 
     <string name="notify_on_finished">Notificar quando torrents forem finalizados</string>
     <string name="notify_on_added">Notificar quando torrents forem adicionados</string>
@@ -407,8 +290,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="request_background_location_permission">Conceder permissão de localização em segundo plano</string>
     <string name="enable_location">Habilitar localização</string>
 
-    <string name="transmission_settings">Configurações do Transmission</string>
-
     <string name="load_from_file">Carregar de arquivo</string>
 
     <string name="file_icon">Ícone de arquivo</string>
@@ -423,10 +304,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <string name="request_permission">Conceder permissão</string>
     <string name="request_notification_permission">Conceder permissão de notificação</string>
 
-    <string name="date_time_with_relative">%1$s (%2$s)</string>
-
     <string name="source_code_url">Código-fonte: %1$s</string>
-    <string name="translations_url">Traduções: %1$s</string>
     <string name="maintainer">Mantenedor</string>
     <string name="contributor">Contribuidor</string>
 

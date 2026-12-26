@@ -9,41 +9,52 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.equeim.tremotesf.rpc.RpcClient
 import org.equeim.tremotesf.rpc.RpcRequestError
-import org.equeim.tremotesf.rpc.requests.RpcMethod
-import org.equeim.tremotesf.rpc.requests.SingleTorrentRequestArguments
-import org.equeim.tremotesf.rpc.requests.SingleTorrentResponseArguments
-import org.equeim.tremotesf.rpc.requests.TransferRate
-import org.equeim.tremotesf.rpc.requests.getSingleTorrent
+import org.equeim.tremotesf.rpc.requests.FileSize
+import java.net.HttpURLConnection
 
 @Immutable
-@Serializable
 data class Peer(
-    @SerialName("address")
     val address: String,
-    @SerialName("clientName")
     val client: String,
-    @SerialName("rateToClient")
-    val downloadSpeed: TransferRate,
-    @SerialName("rateToPeer")
-    val uploadSpeed: TransferRate,
-    @SerialName("progress")
-    val progress: Double,
-    @SerialName("flagStr")
-    val flags: String,
+    val downloaded: FileSize,
+    val uploaded: FileSize,
 )
 
 /**
  * @throws RpcRequestError
  */
-suspend fun RpcClient.getTorrentPeers(hashString: String): List<Peer> =
-    performRequest<SingleTorrentResponseArguments<TorrentPeers>, _>(
-        RpcMethod.TorrentGet,
-        SingleTorrentRequestArguments(hashString, "peers"),
-        "getTorrentPeers"
-    ).getSingleTorrent().peers
+suspend fun RpcClient.getTorrentPeers(hashString: String): List<Peer> = try {
+    performRequest<PeersResponse>("torrents/$hashString/peer_stats").body.peers.map { (address, peer) ->
+        Peer(
+            address = address,
+            client = peer.clientName.orEmpty(),
+            downloaded = peer.counters.fetchedBytes,
+            uploaded = peer.counters.uploadedBytes
+        )
+    }
+} catch (e: RpcRequestError.UnsuccessfulHttpStatusCode) {
+    // rqbit returns this error when torrent is paused or being checked
+    if (e.response.code == HttpURLConnection.HTTP_PRECON_FAILED) emptyList() else throw e
+}
 
 @Serializable
-private data class TorrentPeers(
+private data class PeersResponse(
     @SerialName("peers")
-    val peers: List<Peer>,
-)
+    val peers: Map<String, RawPeer>,
+) {
+    @Serializable
+    data class RawPeer(
+        @SerialName("client_name")
+        val clientName: String? = null,
+        @SerialName("counters")
+        val counters: Counters,
+    )
+
+    @Serializable
+    data class Counters(
+        @SerialName("fetched_bytes")
+        val fetchedBytes: FileSize,
+        @SerialName("uploaded_bytes")
+        val uploadedBytes: FileSize,
+    )
+}

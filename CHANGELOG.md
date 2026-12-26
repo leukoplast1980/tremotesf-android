@@ -1,7 +1,17 @@
 # Changelog
 
-## [Unreleased]
-### Fixed
+## [0.1.0]
+First version of Rqbit Remote, an independent fork of Tremotesf.
+### Changed
+- App works with rqbit's HTTP API instead of Transmission's
+- New name, icon and application id
+### Removed
+- Everything that rqbit doesn't support: trackers, web seeders, labels, priorities, renaming, moving, rechecking,
+  reannouncing, per-torrent limits, free space, and server settings other than global speed limits
+
+# Tremotesf changelog
+
+### Fixed after 2.13.1
 - Crash when Transmission returns several peers with the same ip for a torrent
 - Torrents and files lists are now resorted when system locale changes
 

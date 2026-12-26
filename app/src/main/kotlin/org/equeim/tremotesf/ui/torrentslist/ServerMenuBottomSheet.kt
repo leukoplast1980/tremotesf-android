@@ -23,7 +23,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,29 +31,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.equeim.tremotesf.R
-import org.equeim.tremotesf.rpc.RpcRequestState
 import org.equeim.tremotesf.ui.ComponentPreview
 import org.equeim.tremotesf.ui.Dimens
 import org.equeim.tremotesf.ui.applyDisabledAlpha
 import org.equeim.tremotesf.ui.components.TremotesfComboBox
-import org.equeim.tremotesf.ui.components.TremotesfSwitchWithText
 import org.equeim.tremotesf.ui.utils.rememberAlphanumericComparator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TransmissionSettingsBottomSheet(
+fun ServerMenuBottomSheet(
     shouldConnectToServer: State<Boolean>,
     setShouldConnectToServer: (Boolean) -> Unit,
     currentServer: State<String?>,
     setCurrentServer: (String) -> Unit,
     servers: State<List<String>>,
-    alternativeSpeedLimitsEnabled: StateFlow<RpcRequestState<Boolean>>,
-    setAlternativeSpeedLimitsEnabled: (Boolean) -> Unit,
     navigateToConnectionSettingsScreen: () -> Unit,
     navigateToServerSettingsScreen: () -> Unit,
     navigateToServerStatsDialog: () -> Unit,
@@ -77,14 +69,12 @@ fun TransmissionSettingsBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState
     ) {
-        TransmissionSettingsBottomSheetContent(
+        ServerMenuBottomSheetContent(
             shouldConnectToServer = shouldConnectToServer,
             setShouldConnectToServer = setShouldConnectToServer,
             currentServer = currentServer,
             setCurrentServer = setCurrentServer,
             servers = servers,
-            alternativeSpeedLimitsEnabled = alternativeSpeedLimitsEnabled,
-            setAlternativeSpeedLimitsEnabled = setAlternativeSpeedLimitsEnabled,
             navigateToConnectionSettingsScreen = { hideAndNavigate(navigateToConnectionSettingsScreen) },
             navigateToServerSettingsScreen = { hideAndNavigate(navigateToServerSettingsScreen) },
             navigateToServerStatsDialog = { hideAndNavigate(navigateToServerStatsDialog) }
@@ -93,14 +83,12 @@ fun TransmissionSettingsBottomSheet(
 }
 
 @Composable
-private fun TransmissionSettingsBottomSheetContent(
+private fun ServerMenuBottomSheetContent(
     shouldConnectToServer: State<Boolean>,
     setShouldConnectToServer: (Boolean) -> Unit,
     currentServer: State<String?>,
     setCurrentServer: (String) -> Unit,
     servers: State<List<String>>,
-    alternativeSpeedLimitsEnabled: StateFlow<RpcRequestState<Boolean>>,
-    setAlternativeSpeedLimitsEnabled: (Boolean) -> Unit,
     navigateToConnectionSettingsScreen: () -> Unit,
     navigateToServerSettingsScreen: () -> Unit,
     navigateToServerStatsDialog: () -> Unit
@@ -113,7 +101,7 @@ private fun TransmissionSettingsBottomSheetContent(
         verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)
     ) {
         Text(
-            text = stringResource(R.string.transmission_settings),
+            text = stringResource(R.string.server),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
@@ -158,21 +146,6 @@ private fun TransmissionSettingsBottomSheetContent(
             navigateToServerSettingsScreen()
         }
 
-        val alternativeSpeedLimitsState = alternativeSpeedLimitsEnabled.collectAsStateWithLifecycle()
-        val alternativeSpeedLimitsEnabled: Boolean? by remember {
-            derivedStateOf {
-                (alternativeSpeedLimitsState.value as? RpcRequestState.Loaded)?.response
-            }
-        }
-        TremotesfSwitchWithText(
-            checked = alternativeSpeedLimitsEnabled ?: false,
-            onCheckedChange = setAlternativeSpeedLimitsEnabled,
-            text = R.string.alternative_speed_limits,
-            enabled = shouldConnectToServer.value && alternativeSpeedLimitsEnabled != null,
-            modifier = Modifier.fillMaxWidth(),
-            horizontalContentPadding = horizontalPadding
-        )
-
         ClickableText(R.string.server_stats, enabled = shouldConnectToServer.value) {
             navigateToServerStatsDialog()
         }
@@ -194,15 +167,13 @@ private fun ClickableText(@StringRes text: Int, enabled: Boolean = true, onClick
 
 @Preview
 @Composable
-private fun TransmissionSettingsBottomSheetPreview() = ComponentPreview {
-    TransmissionSettingsBottomSheetContent(
+private fun ServerMenuBottomSheetPreview() = ComponentPreview {
+    ServerMenuBottomSheetContent(
         shouldConnectToServer = remember { mutableStateOf(true) },
         setShouldConnectToServer = {},
         currentServer = remember { mutableStateOf("localhost") },
         setCurrentServer = {},
         servers = remember { mutableStateOf(emptyList()) },
-        alternativeSpeedLimitsEnabled = remember { MutableStateFlow(RpcRequestState.Loaded(false)) },
-        setAlternativeSpeedLimitsEnabled = {},
         navigateToConnectionSettingsScreen = {},
         navigateToServerSettingsScreen = {},
         navigateToServerStatsDialog = {}

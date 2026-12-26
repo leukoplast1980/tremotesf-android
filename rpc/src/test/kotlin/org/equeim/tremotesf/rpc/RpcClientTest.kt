@@ -15,32 +15,35 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.SocketEffect
 import okhttp3.Credentials
-import okhttp3.Headers.Companion.headersOf
+import org.equeim.tremotesf.rpc.requests.SpeedLimits
+import org.equeim.tremotesf.rpc.requests.TorrentStatus
+import org.equeim.tremotesf.rpc.requests.TransferRate
+import org.equeim.tremotesf.rpc.requests.addTorrentLink
 import org.equeim.tremotesf.rpc.requests.getSessionStats
+import org.equeim.tremotesf.rpc.requests.getSpeedLimits
+import org.equeim.tremotesf.rpc.requests.getTorrentsList
+import org.equeim.tremotesf.rpc.requests.pauseTorrents
+import org.equeim.tremotesf.rpc.requests.setSpeedLimits
+import org.equeim.tremotesf.rpc.requests.torrentproperties.getTorrentPeers
+import org.equeim.tremotesf.rpc.requests.torrentproperties.setTorrentFilesWanted
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
 import timber.log.Timber
 import java.net.HttpURLConnection
 import java.time.LocalTime
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalSerializationApi::class)
 class RpcClientTest {
     private val dispatcher = StandardTestDispatcher()
     private val server = MockWebServer()
@@ -81,116 +84,112 @@ class RpcClientTest {
     }
 
     @Test
-    fun `Check that validation is performed on first request`() = runTest {
-        server.enqueue(
-            MockResponse(
-                code = HttpURLConnection.HTTP_CONFLICT,
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1)
-            )
-        )
-        enqueueSuccessfulValidation()
-        server.enqueue(
-            MockResponse(
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1),
-                body = TEST_SESSION_STATS_RESPONSE_BODY
-            )
-        )
-        client.getSessionStats()
-        server.takeRequest()
-        assertEquals(
-            EXPECTED_SERVER_VERSION_REQUEST_BODY,
-            client.json.decodeFromString<JsonElement>(assertNotNull(server.takeRequest().body).utf8())
-        )
-        assertEquals(
-            EXPECTED_UNIX_ROOT_FREE_SPACE_REQUEST_BODY,
-            client.json.decodeFromString<JsonElement>(assertNotNull(server.takeRequest().body).utf8())
-        )
-    }
-
-    @Test
-    fun `Check that validation is performed when session id changes`() = runTest {
-        server.enqueue(
-            MockResponse(
-                code = HttpURLConnection.HTTP_CONFLICT,
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1)
-            )
-        )
-        enqueueSuccessfulValidation()
-        server.enqueue(
-            MockResponse(
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1),
-                body = TEST_SESSION_STATS_RESPONSE_BODY
-            )
-        )
-        client.getSessionStats()
-        repeat(4) { server.takeRequest() }
-        server.enqueue(
-            MockResponse(
-                code = HttpURLConnection.HTTP_CONFLICT,
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_2)
-            )
-        )
-        enqueueSuccessfulValidation()
-        server.enqueue(
-            MockResponse(
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_2),
-                body = TEST_SESSION_STATS_RESPONSE_BODY
-            )
-        )
-        client.getSessionStats()
-        server.takeRequest()
-        assertEquals(
-            EXPECTED_SERVER_VERSION_REQUEST_BODY,
-            client.json.decodeFromString<JsonElement>(assertNotNull(server.takeRequest().body).utf8())
-        )
-        assertEquals(
-            EXPECTED_UNIX_ROOT_FREE_SPACE_REQUEST_BODY,
-            client.json.decodeFromString<JsonElement>(assertNotNull(server.takeRequest().body).utf8())
-        )
-    }
-
-    @Test
     fun `Check session stats request`() = runTest {
-        enqueueSuccessfulValidation()
-        server.enqueue(
-            MockResponse(
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1),
-                body = TEST_SESSION_STATS_RESPONSE_BODY
-            )
-        )
-        client.getSessionStats()
-        repeat(2) { server.takeRequest() }
-        val body = client.json.decodeFromString<JsonElement>(assertNotNull(server.takeRequest().body).utf8())
-        assertEquals(EXPECTED_SESSION_STATS_REQUEST_BODY, body)
+        server.enqueue(MockResponse(body = TEST_SESSION_STATS_RESPONSE_BODY))
+        val stats = client.getSessionStats()
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/stats", request.url.encodedPath)
+        assertEquals(1024 * 1024 / 2, stats.downloadSpeed.bytesPerSecond)
+        assertEquals(4194304, stats.downloaded.bytes)
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `Check timeout error`(errorDuringValidation: Boolean) = runTest {
-        if (!errorDuringValidation) {
-            enqueueSuccessfulValidation()
+    @Test
+    fun `Check API path`() = runTest {
+        for (apiPath in listOf("/rqbit", "rqbit/")) {
+            client.setConnectionConfiguration(createTestServer().copy(apiPath = apiPath))
+            server.enqueue(MockResponse(body = TEST_SESSION_STATS_RESPONSE_BODY))
+            client.getSessionStats()
+            assertEquals("/rqbit/stats", server.takeRequest().url.encodedPath)
         }
+    }
+
+    @Test
+    fun `Check torrents list`() = runTest {
+        server.enqueue(MockResponse(body = TEST_TORRENTS_RESPONSE_BODY))
+        val (live, paused, checking) = client.getTorrentsList()
+        assertEquals(TorrentStatus.Downloading, live.status)
+        assertEquals("/downloads", live.downloadDirectory)
+        assertEquals(0.5, live.percentDone)
+        assertEquals(61.seconds, live.eta)
+        assertEquals(3, live.peersCount)
+        assertEquals("/downloads", paused.downloadDirectory)
+        assertEquals(TorrentStatus.Paused, paused.status)
+        assertTrue(paused.isFinished && paused.isFinishedStateKnown)
+        assertEquals(TorrentStatus.Checking, checking.status)
+        assertFalse(checking.isFinishedStateKnown)
+    }
+
+    @Test
+    fun `Check that only needed torrents are paused`() = runTest {
+        server.enqueue(MockResponse(body = TEST_TORRENTS_RESPONSE_BODY))
+        server.enqueue(MockResponse(body = "{}"))
+        client.pauseTorrents(setOf(0, 1))
+        server.takeRequest()
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/torrents/aa/pause", request.url.encodedPath)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `Check changing wanted files`() = runTest {
+        server.enqueue(MockResponse(body = TEST_DETAILS_RESPONSE_BODY))
+        server.enqueue(MockResponse(body = "{}"))
+        client.setTorrentFilesWanted("aa", listOf(0, 2), false)
+        server.takeRequest()
+        val request = server.takeRequest()
+        assertEquals("/torrents/aa/update_only_files", request.url.encodedPath)
+        assertEquals("""{"only_files":[1]}""", assertNotNull(request.body).utf8())
+    }
+
+    @Test
+    fun `Check adding magnet link to specific directory without starting`() = runTest {
+        server.enqueue(MockResponse(body = """{"id":null,"details":$TEST_DETAILS_RESPONSE_BODY}"""))
+        server.enqueue(MockResponse(body = """{"id":0,"details":$TEST_DETAILS_RESPONSE_BODY}"""))
+        server.enqueue(MockResponse(body = TEST_TORRENTS_RESPONSE_BODY))
+        server.enqueue(MockResponse(body = "{}"))
+        client.addTorrentLink("magnet:?xt=urn:btih:aa", "/foo/", start = false)
+        assertEquals("true", server.takeRequest().url.queryParameter("list_only"))
+        val request = server.takeRequest()
+        assertEquals("/foo/multi", request.url.queryParameter("output_folder"))
+        assertEquals("magnet:?xt=urn:btih:aa", assertNotNull(request.body).utf8())
+        server.takeRequest()
+        assertEquals("/torrents/aa/pause", server.takeRequest().url.encodedPath)
+    }
+
+    @Test
+    fun `Check peers of paused torrent`() = runTest {
+        server.enqueue(MockResponse(HttpURLConnection.HTTP_PRECON_FAILED))
+        assertEquals(emptyList(), client.getTorrentPeers("aa"))
+    }
+
+    @Test
+    fun `Check speed limits`() = runTest {
+        server.enqueue(MockResponse(body = """{"upload_bps":null,"download_bps":42}"""))
+        val limits = client.getSpeedLimits()
+        assertEquals(SpeedLimits(download = TransferRate.fromBytesPerSecond(42), upload = null), limits)
+        server.enqueue(MockResponse(body = "{}"))
+        client.setSpeedLimits(limits)
+        server.takeRequest()
+        assertEquals("""{"download_bps":42,"upload_bps":null}""", assertNotNull(server.takeRequest().body).utf8())
+    }
+
+    @Test
+    fun `Check timeout error`() = runTest {
         server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.Stall).build())
         assertThrows<RpcRequestError.Timeout> { client.getSessionStats() }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `Check connection error`(errorDuringValidation: Boolean) = runTest {
-        if (!errorDuringValidation) {
-            enqueueSuccessfulValidation()
-        }
+    @Test
+    fun `Check connection error`() = runTest {
         server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build())
         assertThrows<RpcRequestError.NetworkError> { client.getSessionStats() }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `Check connection error when reading response body on http status code error`(errorDuringValidation: Boolean) =
+    @Test
+    fun `Check connection error when reading response body on http status code error`() =
         runTest {
-            if (!errorDuringValidation) {
-                enqueueSuccessfulValidation()
-            }
             server.enqueue(
                 MockResponse.Builder()
                     .code(HttpURLConnection.HTTP_INTERNAL_ERROR)
@@ -200,58 +199,33 @@ class RpcClientTest {
             assertThrows<RpcRequestError.NetworkError> { client.getSessionStats() }
         }
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `Check http status code error`(errorDuringValidation: Boolean) = runTest {
-        if (errorDuringValidation) {
-            server.enqueue(MockResponse(HttpURLConnection.HTTP_INTERNAL_ERROR))
-        } else {
-            enqueueSuccessfulValidation()
-            server.enqueue(MockResponse(HttpURLConnection.HTTP_INTERNAL_ERROR))
-        }
+    @Test
+    fun `Check http status code error`() = runTest {
+        server.enqueue(MockResponse(HttpURLConnection.HTTP_INTERNAL_ERROR))
         val error = assertThrows<RpcRequestError.UnsuccessfulHttpStatusCode> { client.getSessionStats() }
         assertEquals(HttpURLConnection.HTTP_INTERNAL_ERROR, error.response.code)
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `Check deserialization error`(errorDuringValidation: Boolean) = runTest {
-        if (errorDuringValidation) {
-            server.enqueue(MockResponse(body = "lol"))
-        } else {
-            enqueueSuccessfulValidation()
-            server.enqueue(MockResponse(body = "lol"))
-        }
+    @Test
+    fun `Check deserialization error`() = runTest {
+        server.enqueue(MockResponse(body = "lol"))
         assertThrows<RpcRequestError.DeserializationError> { client.getSessionStats() }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `Check deserialization error due to empty body`(errorDuringValidation: Boolean) = runTest {
-        if (errorDuringValidation) {
-            server.enqueue(MockResponse())
-        } else {
-            enqueueSuccessfulValidation()
-            server.enqueue(MockResponse())
-        }
+    @Test
+    fun `Check deserialization error due to empty body`() = runTest {
+        server.enqueue(MockResponse())
         assertThrows<RpcRequestError.DeserializationError> { client.getSessionStats() }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `Check authentication error due to no credentials`(errorDuringValidation: Boolean) = runTest {
-        if (errorDuringValidation) {
-            server.enqueue(MockResponse(HttpURLConnection.HTTP_UNAUTHORIZED))
-        } else {
-            enqueueSuccessfulValidation()
-            server.enqueue(MockResponse(HttpURLConnection.HTTP_UNAUTHORIZED))
-        }
+    @Test
+    fun `Check authentication error due to no credentials`() = runTest {
+        server.enqueue(MockResponse(HttpURLConnection.HTTP_UNAUTHORIZED))
         assertThrows<RpcRequestError.AuthenticationError> { client.getSessionStats() }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `Check authentication error due to invalid credentials`(errorDuringValidation: Boolean) = runTest {
+    @Test
+    fun `Check authentication error due to invalid credentials`() = runTest {
         client.setConnectionConfiguration(
             createTestServer().copy(
                 authentication = true,
@@ -259,12 +233,7 @@ class RpcClientTest {
                 password = "bar"
             )
         )
-        if (errorDuringValidation) {
-            server.enqueue(MockResponse(HttpURLConnection.HTTP_UNAUTHORIZED))
-        } else {
-            enqueueSuccessfulValidation()
-            server.enqueue(MockResponse(HttpURLConnection.HTTP_UNAUTHORIZED))
-        }
+        server.enqueue(MockResponse(HttpURLConnection.HTTP_UNAUTHORIZED))
         assertThrows<RpcRequestError.AuthenticationError> { client.getSessionStats() }
     }
 
@@ -279,61 +248,21 @@ class RpcClientTest {
                 password = password
             )
         )
-        enqueueSuccessfulValidation()
         server.enqueue(MockResponse(body = TEST_SESSION_STATS_RESPONSE_BODY))
         client.getSessionStats()
         assertEquals(Credentials.basic(username, password), server.takeRequest().headers[AUTHORIZATION_HEADER])
     }
 
     @Test
-    fun `Check error when server is too old`() = runTest {
-        val serverVersionResponse =
-            """{"arguments":{"rpc-version":13,"rpc-version-minimum":13,"version":"2.30"},"result":"success"}"""
+    fun `Check rqbit error message`() = runTest {
         server.enqueue(
             MockResponse(
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1),
-                body = serverVersionResponse
+                code = HttpURLConnection.HTTP_BAD_REQUEST,
+                body = """{"error_kind":"internal_error","human_readable":"wtf","status":400}"""
             )
         )
-        val error = assertThrows<RpcRequestError.UnsupportedServerVersion> { client.getSessionStats() }
-        assertEquals("2.30", error.version)
-    }
-
-    @Test
-    fun `Check error when server is too new`() = runTest {
-        val serverVersionResponse =
-            """{"arguments":{"rpc-version":42,"rpc-version-minimum":21,"version":"666.666"},"result":"success"}"""
-        server.enqueue(
-            MockResponse(
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1),
-                body = serverVersionResponse
-            )
-        )
-        val error = assertThrows<RpcRequestError.UnsupportedServerVersion> { client.getSessionStats() }
-        assertEquals("666.666", error.version)
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `Check RPC response error`(errorDuringValidation: Boolean) = runTest {
-        if (errorDuringValidation) {
-            server.enqueue(
-                MockResponse(
-                    headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1),
-                    body = """{"result":"wtf", "arguments": {}}"""
-                )
-            )
-        } else {
-            enqueueSuccessfulValidation()
-            server.enqueue(
-                MockResponse(
-                    headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1),
-                    body = """{"result":"wtf", "arguments": {}}"""
-                )
-            )
-        }
-        val error = assertThrows<RpcRequestError.UnsuccessfulResultField> { client.getSessionStats() }
-        assertEquals("wtf", error.result)
+        val error = assertThrows<RpcRequestError.UnsuccessfulHttpStatusCode> { client.getSessionStats() }
+        assertEquals("wtf", error.errorMessage)
     }
 
     private fun createTestServer(): Server {
@@ -346,80 +275,19 @@ class RpcClientTest {
         )
     }
 
-    private fun enqueueSuccessfulValidation() {
-        server.enqueue(
-            MockResponse(
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1),
-                body = TEST_SERVER_VERSION_RESPONSE_BODY
-            )
-        )
-        server.enqueue(
-            MockResponse(
-                headers = headersOf(SESSION_ID_HEADER, TEST_SESSION_ID_1),
-                body = TEST_UNIX_ROOT_FREE_SPACE_RESPONSE_BODY_SUCCESS
-            )
-        )
-    }
-
     private companion object {
-        const val TEST_SESSION_ID_1 = "hmm"
-        const val TEST_SESSION_ID_2 = "huh"
+        const val TEST_SESSION_STATS_RESPONSE_BODY =
+            """{"counters":{"fetched_bytes":4194304,"uploaded_bytes":0,"blocked_incoming":0,"blocked_outgoing":0},"download_speed":{"mbps":0.5,"human_readable":"0.50 MiB/s"},"upload_speed":{"mbps":0.0,"human_readable":"0.00 MiB/s"},"uptime_seconds":6}"""
 
-        val EXPECTED_SERVER_VERSION_REQUEST_BODY = JsonObject(
-            mapOf(
-                "method" to JsonPrimitive("session-get"),
-                "arguments" to JsonObject(
-                    mapOf(
-                        "fields" to JsonArray(
-                            listOf(
-                                "rpc-version",
-                                "rpc-version-minimum",
-                                "version"
-                            ).map(::JsonPrimitive)
-                        )
-                    )
-                )
-            )
-        )
+        const val TEST_DETAILS_RESPONSE_BODY =
+            """{"id":0,"info_hash":"aa","name":"multi","output_folder":"/downloads/multi","total_pieces":16,"files":[{"name":"a","components":["a"],"length":3,"included":true},{"name":"b/c","components":["b","c"],"length":3,"included":true},{"name":"d","components":["d"],"length":3,"included":false}]}"""
 
-        val EXPECTED_UNIX_ROOT_FREE_SPACE_REQUEST_BODY = JsonObject(
-            mapOf(
-                "method" to JsonPrimitive("free-space"),
-                "arguments" to JsonObject(mapOf("path" to JsonPrimitive("/")))
-            )
-        )
-
-        const val TEST_SERVER_VERSION_RESPONSE_BODY =
-            """{"arguments":{"rpc-version":17,"rpc-version-minimum":14,"version":"4.0.3 (6b0e49bbb2)"},"result":"success"}"""
-        const val TEST_UNIX_ROOT_FREE_SPACE_RESPONSE_BODY_SUCCESS = """{"arguments":{"size-bytes":666},"result":"success"}"""
-        const val TEST_UNIX_ROOT_FREE_SPACE_RESPONSE_BODY_FAILURE = """{"arguments":{},"result":"nope"}"""
-
-        val EXPECTED_SESSION_STATS_REQUEST_BODY = JsonObject(mapOf("method" to JsonPrimitive("session-stats")))
-        val TEST_SESSION_STATS_RESPONSE_BODY = """
-            {
-              "arguments": {
-                "activeTorrentCount": 65,
-                "cumulative-stats": {
-                  "downloadedBytes": 3185828524323,
-                  "filesAdded": 196458,
-                  "secondsActive": 15499651,
-                  "sessionCount": 812,
-                  "uploadedBytes": 3287616408173
-                },
-                "current-stats": {
-                  "downloadedBytes": 7372800,
-                  "filesAdded": 1,
-                  "secondsActive": 4735,
-                  "sessionCount": 1,
-                  "uploadedBytes": 20919542
-                },
-                "downloadSpeed": 0,
-                "pausedTorrentCount": 0,
-                "torrentCount": 65,
-                "uploadSpeed": 0
-              },
-              "result": "success"
-            }
+        val TEST_TORRENTS_RESPONSE_BODY = """
+            {"torrents":[
+              {"id":0,"info_hash":"aa","name":"multi","output_folder":"/downloads/multi","total_pieces":16,"stats":{"state":"live","file_progress":[50],"error":null,"progress_bytes":50,"uploaded_bytes":0,"total_bytes":100,"finished":false,"live":{"snapshot":{"fetched_bytes":50,"peer_stats":{"live":3,"seen":4}},"download_speed":{"mbps":1.0},"upload_speed":{"mbps":0.0},"time_remaining":{"duration":{"secs":61,"nanos":0},"human_readable":"1m 1s"}}}},
+              {"id":1,"info_hash":"bb","name":"single","output_folder":"/downloads","total_pieces":16,"stats":{"state":"paused","file_progress":[100],"error":null,"progress_bytes":100,"uploaded_bytes":0,"total_bytes":100,"finished":true,"live":null}},
+              {"id":2,"info_hash":"cc","name":null,"output_folder":"/downloads","total_pieces":16,"stats":{"state":"initializing","initializing_paused":false,"file_progress":[],"error":null,"progress_bytes":10,"uploaded_bytes":0,"total_bytes":100,"finished":false,"live":null}}
+            ]}
         """.trimIndent()
     }
 }

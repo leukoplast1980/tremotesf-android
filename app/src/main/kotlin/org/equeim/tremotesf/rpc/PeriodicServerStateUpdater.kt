@@ -26,10 +26,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.equeim.tremotesf.TremotesfApplication
-import org.equeim.tremotesf.rpc.requests.RpcTorrentFinishedState
-import org.equeim.tremotesf.rpc.requests.SessionStatsResponseArguments
+import org.equeim.tremotesf.rpc.requests.Torrent
+import org.equeim.tremotesf.rpc.requests.SessionStats
 import org.equeim.tremotesf.rpc.requests.getSessionStats
-import org.equeim.tremotesf.rpc.requests.getTorrentsFinishedState
+import org.equeim.tremotesf.rpc.requests.getTorrentsList
 import org.equeim.tremotesf.service.NotificationsController
 import org.equeim.tremotesf.ui.AppForegroundTracker
 import org.equeim.tremotesf.ui.Settings
@@ -46,7 +46,7 @@ object PeriodicServerStateUpdater {
     val notificationsController = NotificationsController(context, coroutineScope)
 
     val sessionStateRefreshRequests = MutableSharedFlow<Unit>()
-    val sessionStats: StateFlow<RpcRequestState<SessionStatsResponseArguments>> =
+    val sessionStats: StateFlow<RpcRequestState<SessionStats>> =
         GlobalRpcClient.performPeriodicRequestIntoStateFlow(
             coroutineScope,
             sessionStateRefreshRequests
@@ -66,7 +66,7 @@ object PeriodicServerStateUpdater {
                             Timber.d("Updating torrents on torrents list screen, don't perform torrents finished state requests")
                         } else {
                             Timber.d("Not updating torrents on torrents list screen, perform torrents finished state requests")
-                            GlobalRpcClient.performPeriodicRequest { getTorrentsFinishedState() }
+                            GlobalRpcClient.performPeriodicRequest { getTorrentsList() }
                                 .mapNotNull { (it as? RpcRequestState.Loaded)?.response }
                                 .collect(::onTorrentsUpdated)
                         }
@@ -121,14 +121,22 @@ object PeriodicServerStateUpdater {
         }
     }
 
-    suspend fun onTorrentsUpdated(torrents: List<RpcTorrentFinishedState>) {
+    suspend fun onTorrentsUpdated(torrents: List<Torrent>) {
         onTorrentsUpdatedMutex.withLock {
             Timber.d("Updating finished state for ${torrents.size} torrents")
             val firstUpdate = updatedTorrentsSinceEnablingConnection.compareAndSet(false, true)
             val oldFinishedState = GlobalServers.serversState.value.currentServer?.lastTorrentsFinishedState
             val newFinishedState = torrents.associateBy(
                 keySelector = { Server.TorrentHashString(it.hashString) },
-                valueTransform = { Server.TorrentFinishedState(it.isFinished, it.sizeWhenDone) }
+                valueTransform = {
+                    val oldState = oldFinishedState?.get(Server.TorrentHashString(it.hashString))
+                    if (oldState != null && !it.isFinishedStateKnown) {
+                        // Otherwise there will be notification for every finished torrent after server is restarted
+                        oldState
+                    } else {
+                        Server.TorrentFinishedState(it.isFinished, it.sizeWhenDone)
+                    }
+                }
             )
             if (newFinishedState == oldFinishedState) {
                 Timber.d("Torrents finished state has not changed")
@@ -162,7 +170,7 @@ object PeriodicServerStateUpdater {
 
     suspend fun updateTorrentsFromBackground(): Boolean {
         val torrentsFinishedState = try {
-            GlobalRpcClient.getTorrentsFinishedState()
+            GlobalRpcClient.getTorrentsList()
         } catch (_: RpcRequestError) {
             return false
         }
@@ -173,7 +181,7 @@ object PeriodicServerStateUpdater {
 
 private fun shouldNotifyFinished(
     oldFinishedState: Server.TorrentFinishedState,
-    newFinishedState: RpcTorrentFinishedState,
+    newFinishedState: Torrent,
 ): Boolean {
     return !oldFinishedState.isFinished &&
             newFinishedState.isFinished &&
